@@ -17,6 +17,8 @@ nothing here is called during a run, and nothing here changes a run record.
 | `track-s-cost.py` | The cost of each Track S subject run, from the subject's own calls; each subject's cost per covered requirement in each variant (D-65); the cost of judging, separately |
 | `prices.json` | Per-model token prices with the date range each holds for, and where they were read |
 | `test_track_s_cost.py` | Tests on synthetic calls and runs: date bounds, long prompts, cached and thought tokens, unpriced kinds, the pooling of a subject's runs |
+| `track-s-report.py` | The other tables of the Track S report: scores, each reference requirement, failed attempts, S-naive behaviour, interviewing, and the agreement of the two judges |
+| `test_track_s_report.py` | Tests on synthetic run records: which judgements are read, the recall with a requirement left out, agreement, failures, the pooling |
 
 ## Track S cost
 
@@ -56,10 +58,48 @@ Prices change independently of the runs. `prices.json` records each price with t
 holds (`until`) and the source and date it was read. A new price is added as a new entry; the one
 edit allowed to an existing entry is giving the open-ended one its `until`, the last day it held.
 
-### What the figures do not cover
+### What the cost figures do not cover
 
 They are Track S subject runs only, at the standard (non-batch) price. A call with no usage report
 is not priced. A run whose attempts all failed has a cost but no score, and a run with no scored
 judgement against the brief-level reference has no recall. The prices are read by hand from the
 sources `prices.json` names, so they can be wrong or out of date; the tests check the arithmetic,
 not the prices.
+
+## Track S report tables
+
+```sh
+python3 -I analysis/track-s-report.py            # Markdown tables
+python3 -I analysis/track-s-report.py --json     # the same, as JSON
+```
+
+The script groups attempts by run as `track-s-cost.py` does and reads, for the attempt that
+completed, its `subject.json`, its two judgements against `trackS/brief-requirements.yaml` and its
+two follow-up readings. A judgement or a follow-up reading counts when its run completed; a
+directory with no `run.json` is not a run. Two readings of one kind for one subject run stop the
+script, since nothing in it chooses between them.
+
+| Table | What it gives |
+| --- | --- |
+| Scores of each run | The scored judgement's recall, covered and partly covered requirements, precision, user-visible additions and technical items; the recall with one requirement left out; the recall and precision of the unscored judgement |
+| Each subject in each variant | Runs obtained, attempts, failures by finish reason, and the means of the obtained runs |
+| Each reference requirement | The obtained runs whose scored judgement gives it as covered or partly covered, per variant; the runs in which both judges give it one coverage, per family of subject |
+| Failed attempts | Every failed attempt, with the call it failed at and the finish reason |
+| S-naive: asking before writing | Whether the subject asked before it wrote, the turns before its first contract, and whether the contract could be read |
+| Interviewing | Questions, the answers that are exactly "I don't know.", the interviews that ended at the question limit, and the follow-ups each classifier counts |
+| Agreement of the two judges | Per run and per family of subject in each variant: requirements given one coverage, items given one class, and the items each judge classes as a user-visible addition |
+
+The recall with a requirement left out is the covered requirements other than it, over the reference
+less one. It leaves out BR-24 unless `--without` names another (D-64). A mean is over the obtained
+runs that have the figure: an unreadable contract has a recall of zero and no precision. An answer
+counts as unanswered only when it is exactly "I don't know.", the answer the procedure gives when the
+persona's check keeps no sentence; an answer that says so of a part and goes on is not counted.
+
+A contract with no item gives the judges nothing to differ on, so the agreement tables leave it out,
+and the number of runs beside each agreement figure is the number of contracts both judges read.
+
+### What the report tables do not cover
+
+They give no cost, which is in `track-s-cost.py`, and no test of whether a difference between two
+subjects is larger than the spread of three runs. They report the judgements as recorded: neither
+judge is checked here, and where the two differ the tables show both without saying which is right.
