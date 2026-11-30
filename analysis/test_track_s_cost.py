@@ -134,7 +134,7 @@ class PoolTest(unittest.TestCase):
         self.assertEqual((row["covered"], row["partial"], row["obtained"], row["runs"]), (40, 4, 2, 2))
         self.assertAlmostEqual(row["usd_per_covered"], 0.1)
         self.assertAlmostEqual(row["usd_per_covered_following"], 0.2)
-        self.assertAlmostEqual(row["usd_per_covered_half_partial"], round(4.0 / 42, 4))
+        self.assertAlmostEqual(row["usd_per_covered_half_partial"], 4.0 / 42, places=4)
         self.assertAlmostEqual(row["mean_recall"], 0.625)
 
     def test_an_unobtainable_run_adds_its_cost_and_no_requirement_and_has_no_recall(self):
