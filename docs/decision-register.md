@@ -625,3 +625,19 @@ The reference stays as frozen at `us-procedure-v6`, and every run is scored agai
 The audit was made by the model that drafted the reference, Claude Opus 5.5, and the mapping by the same model; the audit is independent of the reference in what it read, not in the model that read it.
 
 Impact: `runs/track-s/2026-11-14-audit-brief-reference`; the Track S report.
+
+### D-65 — How the Track S report states cost against coverage
+
+The report gives no cost of a subject without the coverage it bought, and no ratio of the two without both of its terms. For each subject and variant it gives, side by side: the runs obtained of the runs made; the recall of each obtained run and their mean; what the subject spent; and the cost per covered requirement. The cost per covered requirement alone does not rank subjects: a subject that spends little and covers little has a low one, as `claude-haiku-5-5` does, at a recall under 0.2.
+
+Cost. The cost of a subject in a variant is everything the subject's own calls spent in that variant: every attempt at every run, failed attempts and unobtainable runs included, as `analysis/track-s-cost.py` computes it. The persona, the judges and the follow-up classifier are left out; the cost of judging is given separately. Each call is priced at the date it was made. Three Gemini prices are promotional and end on 2026-11-30 or 2026-12-31 (`analysis/prices.json`); the report gives the cost at the price charged and, next to it, at each model's open-ended price.
+
+Coverage. A requirement of `trackS/brief-requirements.yaml` counts when the scored judgement gives it as covered; a partly covered one does not count, as in the recall the judges' procedure defines. The report gives the count of partly covered requirements next to it, and the cost per requirement with a partly covered one counted as a half, as a second figure.
+
+The ratio. It is pooled over a subject's runs in a variant: the cost above, divided by the covered requirements summed over its obtained runs. A run that covers nothing adds its cost and no requirement. An unobtainable run does the same: its attempts are in the cost, and it adds no requirement. Recall is a property of an obtained run only: the mean recall is over obtained runs, with the number obtained and made next to it, and an unobtainable run is not a recall of zero. A subject and variant with no covered requirement has a cost and no ratio.
+
+When it was set. The measure was set on 2026-11-30, after every run of the series was made and judged, and after the per-run figures of `analysis/track-s-cost.py`, cost per covered requirement among them, had been read. It is not a measure fixed before the results. For that reason the report gives the second figure of each choice above, so that a reader can see what the choice changes: on the runs made, counting partly covered requirements as a half changes the order of `claude-sonnet-5-5` and `claude-opus-5-5` in S-instructed and no other.
+
+What the figures are not. They are the cost of eliciting requirements from a simulated brief and simulated users, at the two providers' prices on the days of the runs, over three runs a variant. They are one part of the cost of constructing a system, not that cost, and the limits of the reference (D-64), the cross-family judging (D-55) and the selection on outcome of capped subjects (D-62) apply to every one of them.
+
+Impact: `analysis/track-s-cost.py`, which gains the pooled figures and the cost at the open-ended price; `analysis/README.md`; the Track S report.
