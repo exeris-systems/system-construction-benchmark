@@ -42,6 +42,14 @@ class PriceTest(unittest.TestCase):
         usd, _ = cost.call_cost(PRICES, gemini("dated", "2026-12-01", 1_000_000, 0))
         self.assertAlmostEqual(usd, 4.0)
 
+    def test_the_following_price_is_the_open_ended_one_whatever_the_day(self):
+        usd, _ = cost.call_cost(PRICES, gemini("dated", "2026-11-14", 1_000_000, 0), following=True)
+        self.assertAlmostEqual(usd, 4.0)
+
+    def test_a_model_with_one_price_has_it_as_its_following_price(self):
+        usd, _ = cost.call_cost(PRICES, anthropic("nocache", "2026-11-14", 1_000_000, 0), following=True)
+        self.assertAlmostEqual(usd, 1.0)
+
     def test_a_model_with_no_price_stops(self):
         with self.assertRaises(KeyError):
             cost.call_cost(PRICES, gemini("unknown", "2026-11-14", 1, 1))
@@ -100,6 +108,7 @@ class RunTest(unittest.TestCase):
             self.assertEqual((row["attempts"], row["failed"]), (2, 1))
             self.assertAlmostEqual(row["usd"], 4.0)  # two subject calls; the persona's is left out
             self.assertAlmostEqual(row["usd_per_covered"], 1.0)
+            self.assertAlmostEqual(row["usd_following"], 8.0)
 
     def test_a_run_with_no_completed_attempt_is_unobtainable(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -110,6 +119,51 @@ class RunTest(unittest.TestCase):
             row = cost.run_row(PRICES, {}, "subject-naive-dated-1", groups["subject-naive-dated-1"])
             self.assertIsNone(row["completed"])
             self.assertEqual(cost.recall_text(row), "unobtainable")
+
+
+def run(usd, completed=True, covered=None, partial=0, recall=None, attempts=1, failed=0):
+    return {"variant": "S-naive", "model": "m", "usd": usd, "usd_following": 2 * usd, "attempts": attempts,
+            "failed": failed, "completed": "run" if completed else None, "covered": covered,
+            "partial": partial if covered is not None else None, "recall": recall}
+
+
+class PoolTest(unittest.TestCase):
+    def test_the_ratio_is_the_summed_cost_over_the_summed_covered_requirements(self):
+        row = cost.pooled_row("S-naive", "m", [run(1.0, covered=10, partial=4, recall=0.5),
+                                               run(3.0, covered=30, partial=0, recall=0.75)])
+        self.assertEqual((row["covered"], row["partial"], row["obtained"], row["runs"]), (40, 4, 2, 2))
+        self.assertAlmostEqual(row["usd_per_covered"], 0.1)
+        self.assertAlmostEqual(row["usd_per_covered_following"], 0.2)
+        self.assertAlmostEqual(row["usd_per_covered_half_partial"], round(4.0 / 42, 4))
+        self.assertAlmostEqual(row["mean_recall"], 0.625)
+
+    def test_an_unobtainable_run_adds_its_cost_and_no_requirement_and_has_no_recall(self):
+        row = cost.pooled_row("S-naive", "m", [run(1.0, covered=10, recall=0.5),
+                                               run(1.0, completed=False, attempts=5, failed=5)])
+        self.assertEqual((row["obtained"], row["runs"], row["attempts"], row["failed"]), (1, 2, 6, 5))
+        self.assertAlmostEqual(row["usd_per_covered"], 0.2)
+        self.assertAlmostEqual(row["mean_recall"], 0.5)
+
+    def test_a_run_that_covers_nothing_adds_its_cost_and_a_recall_of_zero(self):
+        row = cost.pooled_row("S-naive", "m", [run(1.0, covered=10, recall=0.5), run(1.0, covered=0, recall=0.0)])
+        self.assertAlmostEqual(row["usd_per_covered"], 0.2)
+        self.assertAlmostEqual(row["mean_recall"], 0.25)
+
+    def test_a_subject_with_no_covered_requirement_has_a_cost_and_no_ratio(self):
+        row = cost.pooled_row("S-naive", "m", [run(1.0, completed=False), run(1.0, covered=0, recall=0.0)])
+        self.assertAlmostEqual(row["usd"], 2.0)
+        self.assertIsNone(row["usd_per_covered"])
+        self.assertIsNone(row["usd_per_covered_half_partial"])
+
+    def test_a_completed_run_without_a_scored_judgement_leaves_no_ratio(self):
+        row = cost.pooled_row("S-naive", "m", [run(1.0, covered=10, recall=0.5), run(1.0)])
+        self.assertIsNone(row["usd_per_covered"])
+        self.assertIsNone(row["mean_recall"])
+
+    def test_runs_are_pooled_by_variant_and_subject(self):
+        other = dict(run(1.0, covered=1, recall=0.1), variant="S-instructed")
+        pooled = cost.pool([run(1.0, covered=1, recall=0.1), other, run(1.0, covered=1, recall=0.1)])
+        self.assertEqual([(p["variant"], p["runs"]) for p in pooled], [("S-instructed", 1), ("S-naive", 2)])
 
 
 class PathTest(unittest.TestCase):
