@@ -42,7 +42,12 @@ vocabulary:
   taken_over: flag orthogonal to the operational state; a drone in_mission can be taken over
   open_service_work: fact derived from service-work records; orthogonal to the operational state
   mission: [pending_approval, approved, reserving, rejected_unavailable_resources, dispatched, paused, completed, aborted]
-  returning: one state for every return to a pad or home location; the reason is recorded with it
+  returning: >
+    one state for every return to a pad or home location, in flight or about to take off; the
+    reason is recorded with it
+  in_flight: the drone's position is a corridor
+  charge_request: [deferred, waiting, pad_reserved, charging, completed, cancelled]
+  open_charge_request: a charging request that is neither completed nor cancelled
   rejected_vs_aborted: >
     rejected_unavailable_resources ends a mission that never dispatched because a reservation
     failed; aborted ends a mission by a decision or policy, before or after dispatch.
@@ -55,8 +60,13 @@ requirements:
     requirement: >
       An operator registers, reads, updates, and decommissions the tenant's drones and charging
       pads. A drone records its model, payload capacity, range, sensor packages, connector type,
-      and home location; a pad records its location and connector type. A drone that is reserved
-      or in_mission cannot be decommissioned.
+      and home location; a pad records its location and connector type. A drone can be updated or
+      decommissioned only while it is idle, and a pad only while no drone is assigned to it;
+      otherwise the request is rejected. Decommissioning a drone cancels its open charging request
+      and releases the pad reserved for it. A newly registered drone is idle and its connectivity
+      is lost, with no incident, no position, and no battery level, until its first current
+      telemetry frame.
+    failure_semantics: domain_state_violation
 
   - id: SR-QRY-01
     group: query
@@ -86,10 +96,10 @@ requirements:
     requirement: >
       Actions are permitted by role as in domain profile §1: operators maintain drones and pads,
       request charging, and open and close service work; dispatchers create, approve, and abort
-      missions and take over drones; the platform administrator manages corridors, zones, and
-      restrictions. Any other action is rejected as forbidden. Tenant confinement (SR-TEN-01) is
-      evaluated before role: a request naming another tenant's resource is answered as not found
-      whatever the caller's role, including the platform administrator.
+      missions and take over drones; the platform administrator creates locations, corridors, and
+      zones, and manages restrictions. Any other action is rejected as forbidden. Tenant
+      confinement (SR-TEN-01) is evaluated before role: a request naming another tenant's resource
+      is answered as not found whatever the caller's role, including the platform administrator.
 
   - id: SR-TEN-03
     group: tenancy_and_access
@@ -124,7 +134,8 @@ requirements:
     requirement: >
       A drone may be charging only while docked at a pad assigned to it. A telemetry frame that
       reports the drone as undocked ends charging in the same state change that records the
-      undocking, and causes a charge-service stop request.
+      undocking, cancels the charging request, releases the pad, and causes a charge-service stop
+      request.
     failure_semantics: domain_state_violation
 
   - id: SR-INV-03
@@ -148,8 +159,8 @@ requirements:
     group: cross_vector_invariants
     requirement: >
       While a drone has open service work, the system rejects mission allocation and take-off.
-      Charging requests are accepted. The restriction ends only when an operator closes the
-      service work.
+      Charging requests are accepted, and the drone is served only by a pad at its current
+      location. The restriction ends only when an operator closes the service work.
     failure_semantics: domain_state_violation
 
   # --- telemetry ---
@@ -170,10 +181,10 @@ requirements:
     requirement: >
       A current frame is one that advances the drone's (session, sequence) order. When a current
       frame is processed for a lost drone, the drone becomes degraded if its loss window
-      (SR-TEL-03a) exceeds degraded_gap_ratio and online otherwise; the open connectivity incident
-      is closed and a link-restored event is emitted. A degraded drone becomes online, with a
-      link-restored event, when its loss window is at or below degraded_recovery_ratio. A new
-      session starts with an empty window.
+      (SR-TEL-03a) exceeds degraded_gap_ratio and online otherwise; the open connectivity incident,
+      if there is one, is closed and a link-restored event is emitted. A degraded drone becomes
+      online, with a link-restored event, when its loss window is at or below
+      degraded_recovery_ratio. A new session starts with an empty window.
 
   - id: SR-TEL-03a
     group: telemetry
@@ -209,24 +220,30 @@ requirements:
       emergency-return event. The return targets a free compatible pad reserved as in
       SR-CHARGE-02; when none is free, the drone queues with critical priority (SR-CHARGE-03) and
       returns to its home location. This applies while the drone is taken over. It happens at most
-      once per crossing, with the same hysteresis as SR-TEL-04a.
+      once per crossing, with the same hysteresis as SR-TEL-04a. The system closes the incident
+      when a current frame reports battery above battery_critical_pct + battery_hysteresis_pct.
 
   - id: SR-TEL-05
     group: telemetry
     requirement: >
       A mission paused because its drone was lost resumes when a current frame restores the link
       within mission_pause_timeout_s. Otherwise it is aborted and its reservations are released,
-      with compensation events; the drone stays lost with its incident open.
+      with compensation events, and SR-MIS-02 applies to its drone; the drone stays lost with its
+      incident open.
 
   # --- charging orchestration ---
 
   - id: SR-CHARGE-01
     group: charging_orchestration
     requirement: >
-      A charging request, from an operator or from SR-TEL-04a, is accepted only for a drone that
-      is not decommissioned, whose connectivity is not lost, that is not charging, and whose
-      battery is below battery_full_pct. Its observable result is a charge-service request; the
-      internal representation of that request is not prescribed.
+      A charging request, from an operator or from SR-TEL-04a, is accepted only for a drone that is
+      not decommissioned, whose connectivity is not lost, that is not charging, and whose battery
+      is below battery_full_pct. Any other request is rejected, so a drone that is charging gets no
+      further request. A drone has at most one open charging request: a request accepted while one
+      is deferred, waiting, or pad_reserved returns that one, creates none, and keeps its order of
+      acceptance. A critical battery (SR-TEL-04b) raises the open request to critical priority. The
+      observable result of an accepted request is a charge-service request once a pad is reserved;
+      the internal representation of that request is not prescribed.
     failure_semantics: domain_state_violation
 
   - id: SR-CHARGE-02
@@ -237,8 +254,10 @@ requirements:
       mission ends; only a dispatcher abort ends a mission early. For a drone in flight and not
       in_mission, a charging request initiates return and reserves a free compatible pad,
       preferring the drone's home location, then the location it is flying to. For an idle drone,
-      or one docked at an incompatible pad, it reserves a free compatible pad and requests
-      charging. A drone docked at a compatible pad charges there.
+      or one docked at an incompatible pad, it reserves a free compatible pad, preferring the
+      drone's current location, and requests charging; when the pad is at another location, the
+      drone becomes returning and is commanded to the pad (SR-INV-05 excepted). Charging starts
+      when the drone docks at its pad. A drone docked at a compatible pad charges there.
 
   - id: SR-CHARGE-03
     group: charging_orchestration
@@ -268,9 +287,21 @@ requirements:
       system validates and never computes the route or chooses the drone: it rejects a route whose
       consecutive corridors do not share a location, that does not start at the drone's location,
       or that does not pass through the origin and end at the end location. The mission starts as
-      pending_approval. Only an approved mission proceeds to reservation and dispatch. A
-      dispatcher may abort a mission at any non-terminal state; abort releases its reservations
-      with compensation events.
+      pending_approval. Eligibility of the drone (SR-ROUTE-01) is checked when the mission is
+      approved, not when it is created; an approval that fails the check is rejected and the
+      mission stays pending_approval. Only an approved mission proceeds to reservation and
+      dispatch. A dispatcher may abort a mission at any non-terminal state; abort releases its
+      reservations with compensation events.
+
+  - id: SR-MIS-02
+    group: mission_lifecycle
+    requirement: >
+      When a dispatched mission is aborted, whatever the reason, its drone returns if it is in
+      flight and becomes idle where it is otherwise. A returning drone is commanded to its
+      reserved pad if it has one and to its home location otherwise; the command is sent also
+      while the drone is lost. The return ends when a current frame places the drone at that
+      location: docked at its reserved pad it is charging, and otherwise it is idle. The path of a
+      return is flight control on the drone and is not validated by the system.
 
   - id: SR-OVR-01
     group: override
@@ -296,9 +327,9 @@ requirements:
     requirement: >
       On dispatcher request with a hop limit N (1 ≤ N ≤ route_max_hops_limit), the system returns
       the requesting tenant's eligible drones located at the mission origin or reachable from it
-      over at most N currently open corridors, where the shortest such path's total corridor
-      length does not exceed the drone's effective range: model range × current battery fraction
-      × (1 − range_safety_reserve_pct). For each drone it returns the hop count and total length of that
+      over at most N currently open corridors, where the shortest such path's total corridor length
+      does not exceed the drone's effective range: model range × current battery fraction × (1 −
+      range_safety_reserve_pct). For each drone it returns the hop count and total length of that
       path. The corridor graph may contain cycles.
     reachable_without: [graph_engine]
 
@@ -316,16 +347,18 @@ requirements:
       When a prohibition restriction becomes active, by creation or by the start of its validity
       period, then within restriction_activation_delta_s every affected mission of every tenant is
       handled: an approved mission not yet dispatched loses its approval; a dispatched mission is
-      aborted and its drone returns. A mission is affected when any corridor of its full route is
-      covered, whatever part of the route has already been flown. This applies while the drone is
-      taken over (SR-INV-04).
+      aborted and SR-MIS-02 applies to its drone. A mission is affected when any corridor of its
+      full route is covered, whatever part of the route has already been flown. This applies while
+      the drone is taken over (SR-INV-04).
 
   - id: SR-AIR-01
     group: airspace
     regulatory_basis: "2021/664 Art. 9"
     requirement: >
       A restriction has a validity period and a version. A new version supersedes the previous one
-      from its own validity start; evaluation always uses the current version.
+      from its own validity start; evaluation always uses the current version. A restriction names
+      at least one corridor or zone. A zone is a set of corridors. Locations, corridors, and zones
+      are created and never changed or deleted.
 
   # --- durable mission execution ---
 
