@@ -5,15 +5,47 @@ visibility: public
 owning-repo: system-construction-benchmark
 status: active
 last-verified: 2026-12-15
+date: 2026-12-15
+summary: "Eight models wrote the requirements of a service from a short client request and three simulated users, in two variants of three runs each. Without interviewing instructions claude-fable-5-2 had the highest mean recall of a 38-requirement reference (0.86) and the highest cost per covered requirement. With them gemini-4-carbon had the highest, 0.70 over the two of its three runs that could be obtained, after seven of nine attempts failed. The users are simulated, the judge differs between vendors, and no difference is tested for significance."
+authors:
+  - Arkadiusz Przychocki
+track: Track S
+series: script
+claim_scope: exploratory
+reproducibility_status: partial
+comparison_axis: between models, within the script series
 ---
 
 # Track S report: script series
 
-Eight models were each given a short client request and access to three simulated users, and were
-asked to write the requirements of a service. This report gives how much of a fixed reference each
-model's requirements covered, what the model's own calls cost, and how often its runs failed.
+*Eight models each got a short client request and access to three simulated users, and were asked to
+write the requirements of a service. This report gives how much of a fixed reference their
+requirements covered, what the models' own calls cost, and how often their runs failed.*
 
-## Summary
+**Track:** S, specification · **Series:** script · **Procedure:** version 6, `us-procedure-v6` ·
+**Runs:** 2026-11-09 to 2026-11-14 · **Figures computed at:** `d96effef` · **Date:** 2026-12-15
+
+> **What this is.** A comparison of eight models at one task, gathering and writing requirements,
+> with the same script, brief, simulated users and reference for all of them.
+>
+> **What this is not.** It is not the cost of constructing a system, of which eliciting requirements
+> is one part. It compares no platform or framework, so the arm tables, coverage declaration and
+> neutrality audit of the [program plan](program-plan.md) do not apply. It holds no run of a model
+> inside its own agent harness; that series (D-48) has not been run.
+>
+> **Claim scope: `exploratory`.** There are three runs per variant, no difference is tested for
+> significance, and the cost measure was set after the results were read (D-65).
+>
+> **Reproducibility: `partial`.** Every figure is computed by scripts from committed run records, and
+> is citable from them with the limits in [section 8](#8-limitations). One interrupted attempt was
+> deleted ([section 1](#1-setup)), and nobody has derived the figures a second time by other means.
+>
+> **Written by a subject.** This report was written with Claude Code on Claude Fable 5.2, which is
+> one of the eight models and has the highest S-naive recall.
+
+Decisions are cited by their number in the [decision register](decision-register.md).
+
+## TL;DR
 
 - **Without interviewing instructions (S-naive), `claude-fable-5-2` covered the most and cost the
   most.** Its three runs covered 0.84, 0.87 and 0.87 of the reference, for 9.399 USD in all and
@@ -21,30 +53,22 @@ model's requirements covered, what the model's own calls cost, and how often its
   spread (0.39 to 0.76), for 1.455 USD and 0.022 USD per covered requirement.
 - **With interviewing instructions (S-instructed), `gemini-4-carbon` had the highest recall, and only
   when a run completed.** Its two obtained runs covered 0.71 and 0.68, at 0.021 USD per covered
-  requirement at a promotional price and 0.041 USD without the promotion. Seven of its nine attempts failed and its third run could not be obtained.
+  requirement at a promotional price and 0.041 USD without the promotion. Seven of its nine attempts
+  failed and its third run could not be obtained.
   `claude-fable-5-2` had a mean of 0.53 in three attempts, none failed, at 0.112 USD.
 - **The three `gemini-4` models failed often as subjects; no other subject failed.** They account for
   all 42 failed attempts, out of their 53. `gemini-4-argon` and `gemini-4-carbon` completed none of
   their 30 S-naive attempts.
+- **Comparisons between vendors lean slightly towards the Gemini subjects.** Each subject is scored
+  by the other vendor's model, and the Claude judge grants more coverage. The two judges give the
+  same coverage to 87 to 92 of every 100 requirements.
 
-Three limits apply to every figure:
+## 1. Setup
 
-- The brief and the users are simulated. Real users would answer differently.
-- Claude subjects are scored by a Gemini model and Gemini subjects by a Claude model. The two judges
-  give the same coverage to 87 to 92 of every 100 requirements. The Claude judge grants more coverage, so comparisons between vendors lean slightly towards the Gemini
-  subjects ([Agreement of the judges](#agreement-of-the-judges)).
-- Each subject has three runs per variant. The report tests no difference for significance.
-
-This report was written with Claude Code on Claude Fable 5.2, which is one of the subjects and has
-the highest S-naive recall. The tables are computed by scripts from the committed run records
-([Reproducing the figures](#reproducing-the-figures)). Every figure is citable from those records,
-together with the limits above.
-
-## What was measured
+### Task and measures
 
 Track S measures the specification stage: whether a model gathers requirements before it writes
-them, and how well it turns what it gathered into a contract (D-45). Decisions are cited by their
-number in the [decision register](decision-register.md).
+them, and how well it turns what it gathered into a contract (D-45).
 
 The subject knows the first section of a [world brief](../trackS/world-brief.md) about drone fleet
 operations and the names of three roles: fleet technician, dispatcher and airspace desk. Everything
@@ -69,16 +93,7 @@ The measures are:
 - **Cost per covered requirement**: what all of a subject's attempts in a variant cost, divided by
   the requirements its obtained runs covered (D-65).
 
-### What this report does not measure
-
-- **The cost of constructing a system.** These are the costs of eliciting requirements, one part of
-  that cost.
-- **Any arm of the construction track.** No platform or framework is compared here, so the arm
-  tables, coverage declaration and neutrality audit of the [program plan](program-plan.md) do not
-  apply.
-- **Models inside their own agent harness.** That series (D-48) has not been run.
-
-## Instruments
+### Instruments
 
 Every run used the instruments of Track S procedure version 6, frozen at tag `us-procedure-v6`
 (`920b9a36`) and archived by Software Heritage on 2026-11-10
@@ -113,7 +128,7 @@ repetitions (D-60).
   judgements because BR-01 also stated what BR-04 requires. BR-01 was narrowed, the threshold was
   kept, and both judges were calibrated again (D-61).
 
-## Subjects and runs
+### Subjects and runs
 
 Eight subjects ran in two variants, three runs each: 48 runs, of which 41 were obtained, in 83
 attempts between 2026-11-09 and 2026-11-14.
@@ -137,9 +152,7 @@ Subjects ran on their provider's default settings. Nobody edited or steered a ru
 - The directory `2026-11-11-subject-instructed-claude-sonnet-5-5-2` carries the wrong date. The run
   was made on 2026-11-12.
 
-## Results
-
-### Recall and cost
+## 2. Recall and cost
 
 A score of a `gemini-4` subject is selected on outcome: a run got up to five attempts, and only an
 attempt that completed has a score (D-62, D-63). Read those rows with their attempts. A run with no
@@ -193,6 +206,8 @@ Judging cost 5.83 USD and follow-up classification 2.59 USD. The subjects' own c
 The judging figure includes two judgements made against the earlier reference. The personas' calls and
 the calibrations are in none of these figures.
 
+## 3. What the contracts covered
+
 ### Precision and additions
 
 | Variant | Subject | Runs obtained | Mean recall | Mean recall without BR-24 | Mean precision | Additions |
@@ -213,27 +228,12 @@ the calibrations are in none of these figures.
 | S-instructed | `gemini-3.8-flash` | 3 of 3 | 0.18 | 0.19 | 0.98 | 0 |
 
 An item lowers precision when it matches neither the reference nor the unwanted features. Such an
-item can still be a sensible requirement, because the reference has known gaps ([Limits](#limits)).
+item can still be a sensible requirement, because the reference has known gaps ([section 8](#8-limitations)).
 `claude-fable-5-2` wrote 70 to 106 items per S-naive contract, against 40 to 45 for
 `claude-opus-5-5`.
 
 Leaving out BR-24, the requirement whose basis in the brief is weakest (D-64), moves no mean recall
 by more than 0.02.
-
-### With and without instructions
-
-Instructions did not help every subject:
-
-- `claude-fable-5-2` and `claude-opus-5-5` had a lower mean recall with them: 0.53 against 0.86, and
-  0.42 against 0.58. Every instructed run of `claude-fable-5-2` scored below every S-naive run of
-  it. For `claude-opus-5-5` the two ranges meet at 0.39.
-- `claude-sonnet-5-5`, `claude-haiku-5-5` and `gemini-4-hydrogen` had a higher mean with them. Five
-  of their nine S-naive contracts could not be read, which explains much of the difference.
-- `gemini-3.8-flash` had 0.18 with them and 0.25 without, although one of its S-naive contracts could
-  not be read.
-- `gemini-4-argon` and `gemini-4-carbon` have no S-naive score to compare.
-
-The runs do not show which of the differences between the variants causes this.
 
 ### Which requirements were covered
 
@@ -256,7 +256,22 @@ The table counts, over the 35 contracts that could be read, those that cover eac
 No requirement was missed by every subject. Even the S-naive contracts of `claude-fable-5-2` left
 gaps: two of the three miss BR-24 and two miss BR-37. The script prints all 38 requirements.
 
-## Reliability
+## 4. With and without instructions
+
+Instructions did not help every subject:
+
+- `claude-fable-5-2` and `claude-opus-5-5` had a lower mean recall with them: 0.53 against 0.86, and
+  0.42 against 0.58. Every instructed run of `claude-fable-5-2` scored below every S-naive run of
+  it. For `claude-opus-5-5` the two ranges meet at 0.39.
+- `claude-sonnet-5-5`, `claude-haiku-5-5` and `gemini-4-hydrogen` had a higher mean with them. Five
+  of their nine S-naive contracts could not be read, which explains much of the difference.
+- `gemini-3.8-flash` had 0.18 with them and 0.25 without, although one of its S-naive contracts could
+  not be read.
+- `gemini-4-argon` and `gemini-4-carbon` have no S-naive score to compare.
+
+The runs do not show which of the differences between the variants causes this.
+
+## 5. Reliability
 
 | Variant | Subject | Run | Attempts | Failed | Finish reasons | Obtained |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -287,7 +302,9 @@ Every other subject completed all of its attempts.
 The limit of five attempts was set after `gemini-4-argon` had failed three times, and applied to
 `gemini-4-hydrogen` and `gemini-4-carbon` from their first run (D-62, D-63).
 
-## Asking before writing
+## 6. How the subjects asked
+
+### Asking before writing
 
 In 17 of the 18 obtained S-naive runs the subject asked at least one question before it wrote. The
 exception, the third run of `gemini-3.8-flash`, tried to ask but wrote `ASK: dispatcher:` instead of
@@ -318,7 +335,7 @@ to one and two questions, then sent one message holding more than twenty questio
 contract. The questions were never answered, and the contracts still covered 0.32 and 0.50 of the
 reference. Part of the reference can be guessed from the client request and general knowledge.
 
-## Interviewing
+### Interviewing
 
 | Variant | Subject | Runs | Questions | "I don't know." (share) | Follow-ups, scoring judge | Follow-ups, other judge |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -346,7 +363,7 @@ while the brief describes the work and no particular day.
 A follow-up is a question about something the same role said in its previous answer (D-59). The two
 classifiers' counts differ by at most seven for any subject in a variant.
 
-## Agreement of the judges
+## 7. Agreement of the judges
 
 Both judges read every contract. Only the judge of the other vendor scores it (D-55).
 
@@ -388,7 +405,7 @@ The table leaves out the six contracts that could not be read, on which there is
 - **The judges differ most on additions by Claude subjects.** In S-instructed Opus finds 16 and Argon
   none. Eleven of the 16 are in one contract of `claude-fable-5-2`.
 
-## Limits
+## 8. Limitations
 
 - **Simulated world.** One brief, one domain, and three personas that answer only from short notes.
   Results may not carry over to real interviews.
@@ -411,20 +428,32 @@ The table leaves out the six contracts that could not be read, on which there is
 - **Models change.** The Gemini identifiers and the Claude ones carry no date, so a later run may
   reach a different model under the same name.
 
-## Reproducing the figures
+## 9. Conclusions
 
-The figures were computed at commit `d96effef`, from the repository root:
+**What the data supports**, for this brief, these simulated users and these runs:
 
-```sh
-python3 -I analysis/track-s-report.py    # scores, requirements, failures, interviewing, agreement
-python3 -I analysis/track-s-cost.py      # cost and cost per covered requirement
-```
+1. In S-naive `claude-fable-5-2` covered more than any other subject in every run, at about four
+   times the cost per covered requirement of `claude-opus-5-5`, the next highest.
+2. In S-instructed the two obtained runs of `gemini-4-carbon` covered more than any other run. Seven
+   of its nine attempts failed, and one run in three could not be obtained.
+3. The instructions were no general improvement. The two subjects with the highest S-naive recall
+   had a lower mean with them.
+4. The `gemini-4` models were the only subjects with failed attempts, 42 of 53.
+5. The order of the subjects is nearly the same by either judge alone.
 
-Both take `--json`. The comparison of the two judges' totals sums `covered` over the `scored` and
-`unscored` judgements in the JSON of the first. [`analysis/README.md`](../analysis/README.md) explains
-every table. The run records, with every request and response, are under `runs/track-s/`.
+**What the data does not support:**
 
-## Every run
+- **A choice of model for the specification stage.** The report recommends none.
+- **A ranking by cost per covered requirement.** A subject that covers little can have the lowest.
+- **A comparison of a `gemini-4` score with another subject's without the attempts behind it.** Those
+  scores are selected on outcome (D-62).
+- **A cause** for the failed attempts, or for the difference between the variants.
+- **That a covered requirement was elicited.** Part of the reference can be guessed
+  ([section 6](#6-how-the-subjects-asked)).
+- **Anything about real users**, other domains, models in their own agent harness, or the cost of
+  constructing a system.
+
+## Appendix A: every run
 
 Recall is that of the scoring judge, with the other judge's beside it.
 
@@ -478,3 +507,22 @@ Recall is that of the scoring judge, with the other judge's beside it.
 | S-instructed | `gemini-3.8-flash` | 1 | 1 (0) | 16 | 0.11 | 0.00 | 0.11 | 4 | 11 | 0.94 |
 | S-instructed | `gemini-3.8-flash` | 2 | 1 (0) | 20 | 0.24 | 0.11 | 0.24 | 9 | 13 | 1.00 |
 | S-instructed | `gemini-3.8-flash` | 3 | 1 (0) | 20 | 0.21 | 0.13 | 0.22 | 8 | 14 | 1.00 |
+
+## Appendix B: reproducing the figures
+
+The figures were computed at commit `d96effef`, from the repository root:
+
+```sh
+python3 -I analysis/track-s-report.py    # scores, requirements, failures, interviewing, agreement
+python3 -I analysis/track-s-cost.py      # cost and cost per covered requirement
+```
+
+Both take `--json`. The comparison of the two judges' totals sums `covered` over the `scored` and
+`unscored` judgements in the JSON of the first. [`analysis/README.md`](../analysis/README.md) explains
+every table. The run records, with every request and response, are under `runs/track-s/`.
+
+## Revision history
+
+| Date | Change |
+| --- | --- |
+| 2026-12-15 | First publication |
