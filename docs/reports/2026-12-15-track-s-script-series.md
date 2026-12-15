@@ -14,6 +14,7 @@ series: script
 claim_scope: exploratory
 reproducibility_status: partial
 comparison_axis: between models, within the script series
+claims: []
 ---
 
 # Track S report: script series
