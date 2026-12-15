@@ -19,7 +19,7 @@ The contract, oracle, and harness are part of the instrument under study. Every 
 | `prompts/` | Versioned L0–L3 prompts. |
 | `preregistration/` | Hypotheses, arms, abort policy, and decisions published before a campaign. |
 | `runs/` | Local run artifacts; never a substitute for the contract or oracle. |
-| `docs/` | [Program plan](docs/program-plan.md), phase plans, and the decision register. |
+| `docs/` | [Program plan](docs/program-plan.md), phase plans, the decision register, and the [Track S report](docs/reports/2026-12-15-track-s-script-series.md). |
 
 ## Immediate milestone
 
