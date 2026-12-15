@@ -18,7 +18,7 @@ The system is a multi-tenant platform operated as a service for several drone-fl
 | Data | Ownership | Access |
 | --- | --- | --- |
 | Drones, missions, charging pads, incidents, service work | private to one tenant | that tenant's users only |
-| Transit corridors, airspace zones, airspace restrictions | shared, managed by the platform administrator | read by every tenant |
+| Locations, transit corridors, airspace zones, airspace restrictions | shared, managed by the platform administrator | read by every tenant |
 
 Charging pads are never shared between tenants.
 
@@ -28,7 +28,7 @@ Roles:
 | --- | --- | --- |
 | Operator | one tenant | register and maintain drones and pads, request charging, open and close service work |
 | Dispatcher | one tenant | create, approve, and abort missions; take over a drone |
-| Platform administrator | platform | manage corridors, zones, and restrictions; sees no tenant-private data except the aggregate impact of a restriction (number of affected missions per tenant, without identifiers) |
+| Platform administrator | platform | create locations, corridors, and zones; manage restrictions; sees no tenant-private data except the aggregate impact of a restriction (number of affected missions per tenant, without identifiers) |
 
 A platform-administrator action can affect many tenants at once — a new restriction aborts missions of several tenants. Each tenant observes only its own consequences: its incidents, events, and views never contain another tenant's data.
 
@@ -96,7 +96,7 @@ The dispatcher chooses the drone and gives the route as a sequence of corridors 
 
 ## 6. Airspace model
 
-Airspace is a graph: transit corridors connect locations (mission origins, destinations, pads), and each corridor has a length. Corridors are undirected. The graph may contain cycles. An idle drone is always at a location. Zones group corridors and locations. A route is a sequence of corridors. Each location has a number of take-off slots and landing slots. A mission holds one take-off slot at the first location of its route and one landing slot at its end location from reservation until it completes, is rejected, or is aborted. A restriction applies to zones or corridors, has a validity period, and has a version.
+Airspace is a graph: transit corridors connect locations (mission origins, destinations, pads), and each corridor has a length. Corridors are undirected. The graph may contain cycles. An idle drone is always at a location, once its first frame has reported one. A zone is a set of corridors. Locations, corridors, and zones are created and never changed or deleted. A route is a sequence of corridors. Each location has a number of take-off slots and landing slots. A mission holds one take-off slot at the first location of its route and one landing slot at its end location from reservation until it completes, is rejected, or is aborted. A restriction applies to zones or corridors, has a validity period, and has a version.
 
 The model needs no geometry: intersection of a route with a restriction is membership of a corridor in a restricted zone, and reachability is a bounded, length-weighted traversal of the corridor graph (program plan §3.2, reachability rule).
 

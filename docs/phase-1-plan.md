@@ -38,7 +38,8 @@ agent and compares no arms (program plan §14).
 | Artefact | State |
 | --- | --- |
 | `contract/domain-profile.md` | tenancy, autonomy, actors and channels, telemetry order, airspace graph, slots, scale, time, regulatory provenance |
-| `contract/system-requirements.yaml` | 39 requirements with parameters, parameter constraints and vocabulary |
+| `contract/system-requirements.yaml` | 40 requirements with parameters, parameter constraints and vocabulary |
+| `contract/domain-model.yaml` | entities, fields, states and actions (D-14) |
 | `contract/anti-requirements.md` | user-visible and technical items, synchronised with brief §8 |
 
 Track S — requirements elicitation measured per model — runs in parallel and does not feed the
@@ -47,11 +48,10 @@ not derived from independent user stories, and every report says so (D-46).
 
 ## Work, in dependency order
 
-1. **Name the domain and its boundary.** `domain-model.yaml` (entities, fields, actions, states —
-   the vocabulary of the requirements), `expected-api.yaml` (what the system exposes),
-   `external-api.yaml` (drone commands, charge-service requests, the event sink, with idempotency
-   keys), and `expected-events.yaml` (event names and payloads, delivered by webhook) (§3.1, D-14,
-   D-17, D-18).
+1. **Name the boundary**, in the vocabulary of `domain-model.yaml`: `expected-api.yaml` (what the
+   system exposes), `external-api.yaml` (drone commands, charge-service requests, the event sink,
+   with idempotency keys), and `expected-events.yaml` (event names and payloads, delivered by
+   webhook) (§3.1, D-14, D-17, D-18).
 2. **Write the DOD.** `dod.yaml` from the requirements, one behaviour per gate (§4.1 rule 4), each
    with an authored `rationale` (D-46), UI gates included (D-44), and `failure-scenarios.yaml`
    including REC-1/2/3 (§3.7).

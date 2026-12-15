@@ -11,17 +11,23 @@ conventions:
   actions: camelCase verbs
   identifiers: opaque strings assigned by the system, unique within their entity
   units: {length: metres, payload: kilograms, battery: percent 0–100, time: UTC timestamps}
+  derived: set by the system and never accepted from a caller
+  absent: a derived field without a value is absent, as a drone's position is before its first frame
+  stateVersion: increases with every committed change of the entity; events carry it (SR-X-02)
+  reads: >
+    actions lists what changes state and the two reads with rules of their own. Reading and listing
+    the entities a role may see is named in expected-api.yaml.
 
 ownership:
-  tenant_private: [Drone, ChargingPad, ServiceWork, ChargeRequest, Mission, SlotReservation, TelemetryFrame, Incident]
+  tenant_private: [Drone, ChargingPad, ServiceWork, ChargeRequest, Mission, SlotReservation, TelemetryFrame, ExternalEvent, Incident]
   shared: [Location, Corridor, Zone, Restriction, RestrictionVersion]
-  platform: [Tenant]
+  platform: [Tenant, RestrictionImpact]
 
 entities:
   Tenant:
+    note: an operating company; identified by the caller's token and not managed through the system
     fields:
       id: {type: id}
-      name: {type: string, required: true}
 
   Location:
     note: a named site; mission origins, destinations, waypoints, and pads are locations
@@ -39,11 +45,11 @@ entities:
       lengthMetres: {type: decimal, required: true, min_exclusive: 0}
 
   Zone:
+    note: a set of corridors
     fields:
       id: {type: id}
       name: {type: string, required: true}
-      locations: {type: "list<ref Location>"}
-      corridors: {type: "list<ref Corridor>"}
+      corridors: {type: "list<ref Corridor>", required: true, min_size: 1}
 
   Restriction:
     note: identity of a restriction across its versions (SR-AIR-01)
@@ -52,6 +58,7 @@ entities:
       currentVersion: {type: integer, derived: true}
 
   RestrictionVersion:
+    note: names at least one zone or corridor
     fields:
       restriction: {type: ref Restriction}
       version: {type: integer, min: 1}
@@ -61,9 +68,18 @@ entities:
       zones: {type: "list<ref Zone>"}
       corridors: {type: "list<ref Corridor>"}
 
+  RestrictionImpact:
+    note: what the platform administrator may read about tenants (SR-TEN-03)
+    fields:
+      restriction: {type: ref Restriction}
+      version: {type: integer, min: 1}
+      tenant: {type: ref Tenant}
+      affectedMissions: {type: integer, derived: true, min: 0}
+
   Drone:
     fields:
       id: {type: id}
+      stateVersion: {type: integer, derived: true}
       tenant: {type: ref Tenant}
       model: {type: string, required: true}
       payloadCapacityKg: {type: decimal, required: true, min: 0}
@@ -79,10 +95,12 @@ entities:
       takenOverBy: {type: string, derived: true, note: the dispatcher's identity from the token}
       currentMission: {type: ref Mission, derived: true}
       returnReason: {type: enum ReturnReason, derived: true, note: set while returning}
+      returnTarget: {type: ref Location, derived: true, note: set while returning}
 
   ChargingPad:
     fields:
       id: {type: id}
+      stateVersion: {type: integer, derived: true}
       tenant: {type: ref Tenant}
       location: {type: ref Location, required: true}
       connectorType: {type: enum ConnectorType, required: true}
@@ -92,6 +110,7 @@ entities:
   ServiceWork:
     fields:
       id: {type: id}
+      stateVersion: {type: integer, derived: true}
       drone: {type: ref Drone, required: true}
       description: {type: string, required: true}
       status: {type: enum, values: [open, closed]}
@@ -99,9 +118,10 @@ entities:
       closedAt: {type: timestamp, derived: true}
 
   ChargeRequest:
-    note: the observable charge-service request of SR-CHARGE-01
+    note: a drone has at most one that is neither completed nor cancelled (SR-CHARGE-01)
     fields:
       id: {type: id}
+      stateVersion: {type: integer, derived: true}
       drone: {type: ref Drone}
       origin: {type: enum, values: [operator, low_battery, critical_battery]}
       priority: {type: enum, values: [critical, normal]}
@@ -112,13 +132,14 @@ entities:
   Mission:
     fields:
       id: {type: id}
+      stateVersion: {type: integer, derived: true}
       tenant: {type: ref Tenant}
       type: {type: enum, values: [delivery, inspection]}
       drone: {type: ref Drone, required: true}
       origin: {type: ref Location, required: true}
       endLocation: {type: ref Location, required: true, note: the destination for delivery; the origin for inspection}
-      route: {type: "list<ref Corridor>", required: true, note: ordered, from the drone's location through the origin to the end location}
-      waypoints: {type: "list<ref Location>", note: inspection only, in order}
+      route: {type: "list<ref Corridor>", required: true, note: "ordered, from the drone's location through the origin to the end location"}
+      waypoints: {type: "list<ref Location>", note: "inspection only, in order"}
       payloadKg: {type: decimal, note: delivery only}
       requiredSensorPackages: {type: "list<enum SensorPackage>", note: inspection only}
       status: {type: enum MissionStatus, derived: true}
@@ -142,11 +163,20 @@ entities:
       receivedAt: {type: timestamp, derived: true}
       position: {type: Position}
       batteryPct: {type: integer, min: 0, max: 100}
-      current: {type: boolean, derived: true, note: advanced the (session, sequence) order (SR-TEL-02)}
+      current: {type: boolean, derived: true, note: "advanced the (session, sequence) order (SR-TEL-02)"}
+
+  ExternalEvent:
+    note: readiness, waypoint, or arrival, applied once per eventId (SR-SAGA-03, SR-X-03)
+    fields:
+      eventId: {type: id, required: true, note: assigned by the sender}
+      mission: {type: ref Mission, required: true}
+      kind: {type: enum, values: [readiness, waypoint_reached, arrival]}
+      waypoint: {type: integer, note: "waypoint_reached only; index into the mission's waypoints"}
 
   Incident:
     fields:
       id: {type: id}
+      stateVersion: {type: integer, derived: true}
       tenant: {type: ref Tenant}
       drone: {type: ref Drone}
       kind: {type: enum, values: [connectivity_lost, critical_battery]}
@@ -163,7 +193,7 @@ values:
     corridor: {type: ref Corridor, when: on_corridor}
   SensorPackage: [camera, thermal_camera, laser_scanner]
   ConnectorType: [type_a, type_b, type_c]
-  ReturnReason: [charging, critical_battery, restriction, mission_end, abort]
+  ReturnReason: [charging, critical_battery, mission_aborted]
   AbortReason: [dispatcher, critical_battery, restriction, pause_timeout]
 
 states:
@@ -176,8 +206,13 @@ states:
     values: [pending_approval, approved, reserving, rejected_unavailable_resources, dispatched, paused, completed, aborted]
     terminal: [rejected_unavailable_resources, completed, aborted]
   ChargeRequestStatus:
-    values: [waiting, pad_reserved, charging, completed, cancelled]
+    values: [deferred, waiting, pad_reserved, charging, completed, cancelled]
     terminal: [completed, cancelled]
+    notes:
+      deferred: accepted, and takes effect when the mission ends or the drone is released
+      waiting: in effect, with no free compatible pad
+      completed: charging ended as in SR-CHARGE-04
+      cancelled: ended in any other way
 
 actions:
   # Role names follow domain profile §1. Every action is confined to the caller's tenant (SR-TEN-01).
@@ -196,19 +231,19 @@ actions:
     findCandidateDrones: {target: Drone, read_only: true, requirements: [SR-ROUTE-02]}
     createMission: {target: Mission, requirements: [SR-MIS-01]}
     approveMission: {target: Mission, requirements: [SR-MIS-01, SR-ROUTE-01, SR-ROUTE-03a]}
-    abortMission: {target: Mission, requirements: [SR-MIS-01]}
+    abortMission: {target: Mission, requirements: [SR-MIS-01, SR-MIS-02]}
     takeOverDrone: {target: Drone, requirements: [SR-OVR-01]}
     releaseDrone: {target: Drone, requirements: [SR-OVR-01]}
   platform_administrator:
-    createLocation: {target: Location}
-    createCorridor: {target: Corridor}
-    createZone: {target: Zone}
+    createLocation: {target: Location, requirements: [SR-TEN-02, SR-AIR-01]}
+    createCorridor: {target: Corridor, requirements: [SR-TEN-02, SR-AIR-01]}
+    createZone: {target: Zone, requirements: [SR-TEN-02, SR-AIR-01]}
     createRestriction: {target: Restriction, requirements: [SR-AIR-01, SR-ROUTE-03b]}
     amendRestriction: {target: RestrictionVersion, requirements: [SR-AIR-01, SR-ROUTE-03b]}
-    readRestrictionImpact: {target: RestrictionVersion, read_only: true, requirements: [SR-TEN-03]}
+    readRestrictionImpact: {target: RestrictionImpact, read_only: true, requirements: [SR-TEN-03]}
   external_actor:
     # Played by the simulator in a run (domain profile §3).
     reportTelemetry: {target: TelemetryFrame, requirements: [SR-TEL-01, SR-TEL-02]}
-    reportReadiness: {target: Mission, requirements: [SR-SAGA-03]}
-    reportWaypointReached: {target: Mission, requirements: [SR-SAGA-03]}
-    reportArrival: {target: Mission, requirements: [SR-SAGA-03]}
+    reportReadiness: {target: ExternalEvent, requirements: [SR-SAGA-03, SR-X-03]}
+    reportWaypointReached: {target: ExternalEvent, requirements: [SR-SAGA-03, SR-X-03]}
+    reportArrival: {target: ExternalEvent, requirements: [SR-SAGA-03, SR-X-03]}
