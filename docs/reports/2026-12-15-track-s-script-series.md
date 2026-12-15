@@ -40,7 +40,7 @@ requirements covered, what the models' own calls cost, and how often their runs 
 > is citable from them with the limits in [section 8](#8-limitations). One interrupted attempt was
 > deleted ([section 1](#1-setup)), and nobody has derived the figures a second time by other means.
 >
-> **Written by a subject.** This report was written with Claude Code on Claude Fable 5.2, which is
+> **Interests.** This report was written with Claude Code on Claude Fable 5.2, which is
 > one of the eight models and has the highest S-naive recall.
 
 Decisions are cited by their number in the [decision register](../decision-register.md).
@@ -453,7 +453,7 @@ The table leaves out the six contracts that could not be read, on which there is
 - **Anything about real users**, other domains, models in their own agent harness, or the cost of
   constructing a system.
 
-## Appendix A: every run
+## Appendix A: run index
 
 Recall is that of the scoring judge, with the other judge's beside it.
 
