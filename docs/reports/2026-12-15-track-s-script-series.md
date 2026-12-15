@@ -32,10 +32,12 @@ requirements covered, what the models' own calls cost, and how often their runs 
 > **What this is not.** It is not the cost of constructing a system, of which eliciting requirements
 > is one part. It compares no platform or framework, so the arm tables, coverage declaration and
 > neutrality audit of the [program plan](../program-plan.md) do not apply. It holds no run of a model
-> inside its own agent harness; that series (D-48) has not been run.
+> inside its own agent harness; that series (D-48) has not been run. Nothing here is evidence about the
+> construction track or its hypotheses (D-66).
 >
-> **Claim scope: `exploratory`.** There are three runs per variant, no difference is tested for
-> significance, and the cost measure was set after the results were read (D-65).
+> **Claim scope: `exploratory`.** No hypothesis was preregistered (D-66). There are three runs per
+> variant, no difference is tested for significance, and the cost measure was set after the results
+> were read (D-65).
 >
 > **Reproducibility: `partial`.** Every figure is computed by scripts from committed run records, and
 > is citable from them with the limits in [section 8](#8-limitations). One interrupted attempt was
@@ -96,9 +98,11 @@ The measures are:
 
 ### Instruments
 
-Every run used the instruments of Track S procedure version 6, frozen at tag `us-procedure-v6`
+The instruments are those of Track S procedure version 6, frozen at tag `us-procedure-v6`
 (`920b9a36`) and archived by Software Heritage on 2026-11-10
-([frozen sets](../../preregistration/frozen-sets.md)). Each `run.json` holds the SHA-256 of its inputs.
+([frozen sets](../../preregistration/frozen-sets.md)). All subject attempts but one were made after
+that, on the files of that tag. The exception is the first run listed under
+[deviations](#deviations-in-the-record). Each `run.json` holds the SHA-256 of its inputs.
 
 | Instrument | Model | Calibration |
 | --- | --- | --- |
@@ -144,8 +148,13 @@ Subjects ran on their provider's default settings. Nobody edited or steered a ru
 ### Deviations in the record
 
 - `runs/track-s/2026-11-09-subject-naive-claude-opus-5-5-1` was made and read before the reference
-  was written, with an earlier version of the script and the same prompts. It was judged again
-  against the reference. It is the one subject run seen before the reference (D-61).
+  was written, on version 5 of the procedure (`us-procedure-v5`): an earlier version of the script
+  and the same prompts. It was judged again against the reference. It is the one subject run seen
+  before the reference (D-61).
+- When the runs were made, the README and the program plan allowed no scored run before the exit
+  conditions of Phases 1–3, and named no exception for Track S. Those conditions were not met. D-66,
+  which limits them to the construction track, was made on 2026-12-15, after the runs were judged and
+  this report was drafted.
 - A first attempt at the third S-naive run of `claude-opus-5-5` was interrupted by hand after two
   calls and its directory was deleted. It is missing from the attempts and the cost below.
 - Two judge runs and one follow-up run for that same subject run were interrupted before any
@@ -433,8 +442,9 @@ The table leaves out the six contracts that could not be read, on which there is
 
 **What the data supports**, for this brief, these simulated users and these runs:
 
-1. In S-naive `claude-fable-5-2` covered more than any other subject in every run, at about four
-   times the cost per covered requirement of `claude-opus-5-5`, the next highest.
+1. In S-naive every run of `claude-fable-5-2` covered more than any run of the five other subjects
+   that have a score, at about four times the cost per covered requirement of `claude-opus-5-5`, the
+   next highest. `gemini-4-argon` and `gemini-4-carbon` have no S-naive score.
 2. In S-instructed the two obtained runs of `gemini-4-carbon` covered more than any other run. Seven
    of its nine attempts failed, and one run in three could not be obtained.
 3. The instructions were no general improvement. The two subjects with the highest S-naive recall
