@@ -641,3 +641,17 @@ When it was set. The measure was set on 2026-11-30, after every run of the serie
 What the figures are not. They are the cost of eliciting requirements from a simulated brief and simulated users, at the two providers' prices on the days of the runs, over three runs a variant. They are one part of the cost of constructing a system, not that cost, and the limits of the reference (D-64), the cross-family judging (D-55) and the selection on outcome of capped subjects (D-62) apply to every one of them.
 
 Impact: `analysis/track-s-cost.py`, which gains the pooled figures and the cost at the open-ended price; `analysis/README.md`; the Track S report.
+
+### D-66 — The Phase 1–3 conditions bind the construction track; Track S has its own
+
+The program plan allowed no scored run before the exit conditions of Phases 1–3 are met and the preregistration is published, and `README.md` barred treating any result as a benchmark finding before then. Neither named an exception for Track S. Both rules now bind the construction track: its scored runs, every comparison of arms, and every claim about the cost of constructing a system.
+
+Why Track S is outside them. The phases make the construction track's instrument sound: the contract, the oracle and its mutants, the harness, and the preregistered hypotheses about arms. Track S uses none of these. It has no arms, its output does not feed the contract (D-45, D-46), and it is scored against its own reference (D-61) by its own calibrated judges (D-55, D-56).
+
+What binds Track S instead. Before the first subject run of a series, the procedure, prompts and reference are frozen at a tag and archived (D-42), and every instrument has passed its calibration. A change to any of them is a new version. A Track S result is published as a result of Track S, with the limits of the decisions it rests on. It is never evidence about an arm, about a hypothesis of program plan §12, or about the cost of constructing a system. Track S has no preregistered hypothesis, so its results are exploratory.
+
+How the script series meets this. Every subject run but one was made after `us-procedure-v6` was tagged on 2026-11-10. The exception is `runs/track-s/2026-11-09-subject-naive-claude-opus-5-5-1`, made on `us-procedure-v5` and read before the reference of D-61 was written; both judges judged it again under version 6. Three subjects joined after the freeze, on the same instruments (D-63), and the attempt cap and the cost measure were set during or after the runs (D-62, D-65).
+
+When it was set. This decision was made on 2026-12-15, after every run of the script series was made and judged and the report was drafted. The runs were made while both rules stood as written. The report states this as a deviation.
+
+Impact: `README.md`; program plan status line, §6.4 and the phase table; `preregistration/README.md`; the Track S report.

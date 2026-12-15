@@ -11,7 +11,7 @@ last-verified: 2026-10-22
 
 Version: **1.0**
 Date: 2026-10-22
-Status: **Phase 1 — contract and oracle.** No scored run before the Phase 1–3 exit conditions are met and the preregistration is published.
+Status: **Phase 1 — contract and oracle.** No scored construction run before the Phase 1–3 exit conditions are met and the preregistration is published. Track S runs under its own conditions (§6.4, D-66).
 
 Decisions that shape this plan, including the ones still open, are recorded in the [decision register](decision-register.md). This document states the current design; the register records why.
 
@@ -610,7 +610,7 @@ L3b — how many turns/tokens a concrete operation saves
 
 ### 6.4 Track S — specification
 
-Track S measures whether and how well a model gathers requirements before it builds, and how well it derives a contract from what it gathered — a measured capability and input for routing the specification stage, never a source of the reference contract (decision register D-45, D-46). It is a separate track, never inside construction: mixing the two makes a `FAIL` ambiguous between a misread requirement and a broken build.
+Track S measures whether and how well a model gathers requirements before it builds, and how well it derives a contract from what it gathered — a measured capability and input for routing the specification stage, never a source of the reference contract (decision register D-45, D-46). It is a separate track, never inside construction: mixing the two makes a `FAIL` ambiguous between a misread requirement and a broken build. A series starts when its procedure is frozen and its instruments are calibrated, whatever the phase of the construction track, and its results are never evidence about an arm or a hypothesis of §12 (D-66).
 
 - **Instruments:** personas (fleet technician, dispatcher, airspace desk), each knowing only its slice of the world brief, and two judges, each scoring the subjects of the other vendor. All are fixed across subjects and calibrated before the first one (D-48, D-55).
 - **Subject:** the model under test, as interviewer and analyst; the analyst stage sees only its own transcripts.
@@ -1077,10 +1077,10 @@ The drone simulator, charging service, and event sink are instrument, not infras
 | --- | --- | --- |
 | **1** | Contract (names included) + agent brief + oracle + mutation suite + reference implementations on Exeris and Spring vanilla + neutrality audit + coverage declaration | oracle catches 100% of mutants and agrees on both references; audit published |
 | **2** | Harness: prepare → launch → execute → test → collect → DOD → archive, with per-gate and per-turn stage records | full run artifact generated automatically |
-| **3** | Preregistration of hypotheses + `arms.yaml` + rejected-arms table, published with a hash | published before the first scored run |
+| **3** | Preregistration of hypotheses + `arms.yaml` + rejected-arms table, published with a hash | published before the first scored construction run |
 | **4** | Baseline: Sonnet × **3 full arms** × L1 × 3 runs = **9 runs** | first numbers |
 | **4b** | Durable/ops subset: Restate (engine design), DBOS (deployment shape), optionally Axon embedded (continuity) | the process and footprint table has ≥1 single-process arm besides Exeris |
-| **4s** | Track S: instrument calibration, then subjects × variants (D-48) | derived contracts scored against the reference requirements |
+| **4s** | Track S: instrument calibration, then subjects × variants (D-48); does not wait for Phases 1–3 (D-66) | derived contracts scored against the reference requirements |
 | **5** | Knowledge ablation on Exeris (L2, L3) + L0 on every full arm, descriptive — §9.6 | |
 | **6** | Model matrix at L1 + fast model at L3 on Exeris (H3) — §9.6 | |
 | **7** | Change benchmark: Changes 3, 4, 5, cold context — §9.6 | |
