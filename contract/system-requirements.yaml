@@ -62,9 +62,10 @@ requirements:
       pads. A drone records its model, payload capacity, range, sensor packages, connector type,
       and home location; a pad records its location and connector type. A drone can be updated or
       decommissioned only while it is idle, and a pad only while no drone is assigned to it;
-      otherwise the request is rejected. Decommissioning a drone cancels its open charging
-      request. A newly registered drone is idle and its connectivity is lost, with no incident, no
-      position, and no battery level, until its first current telemetry frame.
+      otherwise the request is rejected. Decommissioning a drone cancels its open charging request
+      and releases the pad reserved for it. A newly registered drone is idle and its connectivity
+      is lost, with no incident, no position, and no battery level, until its first current
+      telemetry frame.
     failure_semantics: domain_state_violation
 
   - id: SR-QRY-01
@@ -235,13 +236,14 @@ requirements:
   - id: SR-CHARGE-01
     group: charging_orchestration
     requirement: >
-      A charging request, from an operator or from SR-TEL-04a, is accepted only for a drone that
-      is not decommissioned, whose connectivity is not lost, that is not charging, and whose
-      battery is below battery_full_pct. A drone has at most one open charging request: a further
-      request returns the open one and creates none, and keeps its order of acceptance. A
-      critical battery (SR-TEL-04b) raises the open request to critical priority. The observable
-      result of an accepted request is a charge-service request once a pad is reserved; the
-      internal representation of that request is not prescribed.
+      A charging request, from an operator or from SR-TEL-04a, is accepted only for a drone that is
+      not decommissioned, whose connectivity is not lost, that is not charging, and whose battery
+      is below battery_full_pct. Any other request is rejected, so a drone that is charging gets no
+      further request. A drone has at most one open charging request: a request accepted while one
+      is deferred, waiting, or pad_reserved returns that one, creates none, and keeps its order of
+      acceptance. A critical battery (SR-TEL-04b) raises the open request to critical priority. The
+      observable result of an accepted request is a charge-service request once a pad is reserved;
+      the internal representation of that request is not prescribed.
     failure_semantics: domain_state_violation
 
   - id: SR-CHARGE-02

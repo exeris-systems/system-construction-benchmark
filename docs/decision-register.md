@@ -694,7 +694,7 @@ Impact: SR-CHARGE-02, SR-INV-05; `external-api.yaml`.
 
 ### D-73 — A drone has one open charging request
 
-A further request, from an operator or a battery threshold, returns the open request and creates none. The request keeps its order of acceptance, and a critical battery raises its priority. A request ends as `completed` only as SR-CHARGE-04 says; one ended by undocking or decommissioning is `cancelled`.
+While a request is `deferred`, `waiting` or `pad_reserved`, a further one, from an operator or a battery threshold, returns it and creates none. While the drone is charging, a further request is rejected (SR-CHARGE-01). The request keeps its order of acceptance, and a critical battery raises its priority. A request ends as `completed` only as SR-CHARGE-04 says; one ended by undocking or decommissioning is `cancelled`.
 
 Impact: SR-CHARGE-01, SR-INV-02, SR-REG-01; vocabulary.
 
