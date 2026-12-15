@@ -13,8 +13,8 @@ last-verified: 2026-10-22
 
 Build the instrument that every later phase measures with: a frozen-ready campaign contract, an
 external oracle, the simulator and event sink it observes through, and a mutation suite it catches in
-full, calibrated against two independent reference implementations. Phase 1 runs no scored agent and
-compares no arms (program plan §14).
+full, calibrated against two independent reference implementations. Phase 1 runs no scored construction
+agent and compares no arms (program plan §14).
 
 ## Exit criteria
 
