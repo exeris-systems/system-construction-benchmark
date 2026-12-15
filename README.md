@@ -2,7 +2,7 @@
 
 Research-program repository for comparing the cost of building and evolving a system under a fixed, externally verifiable contract.
 
-Status: **Phase 1 — contract and oracle**. Do not start scored agent campaigns, publish arm comparisons, or treat results as benchmark findings before the Phase 1–3 exit conditions are met.
+Status: **Phase 1 — contract and oracle**. Do not start scored construction campaigns, publish arm comparisons, or treat construction results as benchmark findings before the Phase 1–3 exit conditions are met. Track S, which measures how models gather requirements and compares no arms, runs under its own conditions ([decision register](docs/decision-register.md), D-66).
 
 ## Working principle
 
