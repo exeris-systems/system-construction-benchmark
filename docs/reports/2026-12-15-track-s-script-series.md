@@ -30,7 +30,7 @@ requirements covered, what the models' own calls cost, and how often their runs 
 >
 > **What this is not.** It is not the cost of constructing a system, of which eliciting requirements
 > is one part. It compares no platform or framework, so the arm tables, coverage declaration and
-> neutrality audit of the [program plan](program-plan.md) do not apply. It holds no run of a model
+> neutrality audit of the [program plan](../program-plan.md) do not apply. It holds no run of a model
 > inside its own agent harness; that series (D-48) has not been run.
 >
 > **Claim scope: `exploratory`.** There are three runs per variant, no difference is tested for
@@ -43,7 +43,7 @@ requirements covered, what the models' own calls cost, and how often their runs 
 > **Written by a subject.** This report was written with Claude Code on Claude Fable 5.2, which is
 > one of the eight models and has the highest S-naive recall.
 
-Decisions are cited by their number in the [decision register](decision-register.md).
+Decisions are cited by their number in the [decision register](../decision-register.md).
 
 ## TL;DR
 
@@ -70,7 +70,7 @@ Decisions are cited by their number in the [decision register](decision-register
 Track S measures the specification stage: whether a model gathers requirements before it writes
 them, and how well it turns what it gathered into a contract (D-45).
 
-The subject knows the first section of a [world brief](../trackS/world-brief.md) about drone fleet
+The subject knows the first section of a [world brief](../../trackS/world-brief.md) about drone fleet
 operations and the names of three roles: fleet technician, dispatcher and airspace desk. Everything
 else it can learn only by asking. Each role is played by a model that sees its own slice of the brief.
 
@@ -97,7 +97,7 @@ The measures are:
 
 Every run used the instruments of Track S procedure version 6, frozen at tag `us-procedure-v6`
 (`920b9a36`) and archived by Software Heritage on 2026-11-10
-([frozen sets](../preregistration/frozen-sets.md)). Each `run.json` holds the SHA-256 of its inputs.
+([frozen sets](../../preregistration/frozen-sets.md)). Each `run.json` holds the SHA-256 of its inputs.
 
 | Instrument | Model | Calibration |
 | --- | --- | --- |
@@ -106,10 +106,10 @@ Every run used the instruments of Track S procedure version 6, frozen at tag `us
 | Judge of Gemini subjects | `claude-opus-5-5` | Pass: 18 of 18 judgements exact |
 | Follow-up classifiers | the same two judges | Pass: 40 of 40 labels, three times each |
 
-The [calibration log](../trackS/calibration-log.md) records every calibration, failed ones included.
+The [calibration log](../../trackS/calibration-log.md) records every calibration, failed ones included.
 
 **The reference** is 38 requirements, BR-01 to BR-38, in
-[`brief-requirements.yaml`](../trackS/brief-requirements.yaml). Each rests on named units of the
+[`brief-requirements.yaml`](../../trackS/brief-requirements.yaml). Each rests on named units of the
 brief, so a subject could derive all of them and the ceiling of recall is 38 of 38 by construction
 (D-61). An earlier reference, written for the construction track, was set aside because it asked for
 details the brief never gives. Judged against it, the whole brief covered none of its 39
@@ -518,7 +518,7 @@ python3 -I analysis/track-s-cost.py      # cost and cost per covered requirement
 ```
 
 Both take `--json`. The comparison of the two judges' totals sums `covered` over the `scored` and
-`unscored` judgements in the JSON of the first. [`analysis/README.md`](../analysis/README.md) explains
+`unscored` judgements in the JSON of the first. [`analysis/README.md`](../../analysis/README.md) explains
 every table. The run records, with every request and response, are under `runs/track-s/`.
 
 ## Revision history
