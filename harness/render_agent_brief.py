@@ -4,12 +4,12 @@ Run from the repository root:
 
     python3 -I harness/render_agent_brief.py               write contract/agent-brief/
     python3 -I harness/render_agent_brief.py --check       fail when the directory is not the render
-    python3 -I harness/render_agent_brief.py --vocabulary  list words of the instrument in the brief
 
 The brief is the whole of what docs/decision-register.md D-09 makes visible, and nothing else:
 seven files are copied byte for byte, a DOD item keeps its id and requirement, and a failure
 scenario keeps its id and behaviour. A scenario that no gate checks is a control of the harness and
-is left out (D-99). manifest.json gives the SHA-256 of every file and the hash of the brief.
+is left out (D-99). A page loses its frontmatter, which describes the document to the repository,
+and a brief that names the instrument is refused, with every mention listed (D-100). manifest.json gives the SHA-256 of every file and the hash of the brief.
 """
 import argparse
 import hashlib
@@ -43,8 +43,8 @@ HIDDEN_FIELDS = (
 MUTANT_ID = re.compile(r"\bM-\d+\b")
 # Words that describe the instrument, not the system an agent builds.
 VOCABULARY = re.compile(
-    r"\b(arms?|harness|oracle|mutants?|Track S|personas?|D-agent|D-floor|campaign|benchmark|"
-    r"program plan|decision register|D-\d+)\b", re.IGNORECASE)
+    r"\b(arms?|harness|oracle|mutants?|Track ?S|personas?|D-agent|D-floor|campaign|benchmark|"
+    r"instruments?|program plan|decision register|D-\d+)\b", re.IGNORECASE)
 
 
 class BriefError(Exception):
@@ -67,10 +67,21 @@ def _items(root, items, text_key):
     return "".join(out)
 
 
+def _page(data):
+    """A page without its frontmatter: the block between the two `---` lines that open it."""
+    if not data.startswith(b"---\n"):
+        return data
+    end = data.find(b"\n---\n", 3)
+    if end < 0:
+        raise BriefError("a page opens a frontmatter block and never closes it")
+    return data[end + 5:].lstrip(b"\n")
+
+
 def render(contract):
     """Returns {file name: bytes} for the brief of the contract directory `contract`."""
     contract = Path(contract)
     files = {name: (contract / name).read_bytes() for name in COPIED}
+    files.update({name: _page(data) for name, data in files.items() if name.endswith(".md")})
 
     dod = yaml.safe_load((contract / "dod.yaml").read_text(encoding="utf-8"))
     gates = [g for g in dod["gates"] if g.get("gate") is True]
@@ -88,6 +99,10 @@ def render(contract):
                         | set(MUTANT_ID.findall(text)))
         if leaked:
             raise BriefError(f"{name} would show instrument metadata: {', '.join(leaked)}")
+    named = vocabulary(files)
+    if named:
+        mentions = "".join(f"\n  {name}:{number}: {word}" for name, number, word in named)
+        raise BriefError(f"the brief would name the instrument:{mentions}")
 
     digests = {name: hashlib.sha256(data).hexdigest() for name, data in sorted(files.items())}
     listing = "".join(f"{digest}  {name}\n" for name, digest in digests.items())
@@ -125,8 +140,6 @@ def vocabulary(files):
     """Lines of the brief that name the instrument, as (file, line number, word)."""
     hits = []
     for name, data in sorted(files.items()):
-        if name == MANIFEST:
-            continue
         for number, line in enumerate(data.decode("utf-8").splitlines(), 1):
             hits += [(name, number, m.group(0)) for m in VOCABULARY.finditer(line)]
     return hits
@@ -140,12 +153,6 @@ def run(mode, contract):
     except BriefError as error:
         print(f"FAIL: {error}")
         return 1
-    if mode == "vocabulary":
-        hits = vocabulary(files)
-        for name, number, word in hits:
-            print(f"{name}:{number}: {word}")
-        print(f"{len(hits)} mentions of the instrument in the brief")
-        return 0
     if mode == "check":
         diff = differences(files, out)
         for line in diff:
@@ -160,10 +167,7 @@ def run(mode, contract):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    mode = parser.add_mutually_exclusive_group()
-    mode.add_argument("--check", dest="mode", action="store_const", const="check")
-    mode.add_argument("--vocabulary", dest="mode", action="store_const", const="vocabulary")
-    parser.set_defaults(mode="write")
+    parser.add_argument("--check", dest="mode", action="store_const", const="check", default="write")
     return run(parser.parse_args().mode, CONTRACT)
 
 

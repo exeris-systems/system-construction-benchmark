@@ -4,12 +4,12 @@ type: reference
 visibility: public
 owning-repo: system-construction-benchmark
 status: active
-last-verified: 2026-10-22
+last-verified: 2026-12-22
 ---
 
 # Domain profile — Autonomous Drone Fleet Manager
 
-This profile fixes the shape of the domain before requirements are written. Every requirement in `system-requirements.yaml` must be consistent with it. Track S personas and subjects never see this profile; personas know only their slices of `trackS/world-brief.md` (decision register D-47). It describes behaviour and boundaries only; it names no implementation technology except standard protocols at the process boundary (program plan §3.3).
+This profile fixes the shape of the domain before requirements are written. Every requirement in `system-requirements.yaml` must be consistent with it. It describes behaviour and boundaries only; it names no implementation technology except standard protocols at the process boundary.
 
 ## 1. Customer and tenancy
 
@@ -36,7 +36,7 @@ A platform-administrator action can affect many tenants at once — a new restri
 
 The system supervises; it does not fly. Flight control runs on the drone and is outside the system. The system validates and dispatches missions chosen by dispatchers, monitors the fleet, and enforces safety policies on its own; humans approve missions and may override.
 
-A mission requires dispatcher approval before dispatch. Approval can be invalidated while the mission is in progress.
+A mission requires dispatcher approval before dispatch. An approval can be withdrawn before dispatch, and a dispatched mission can be aborted.
 
 **Precedence.** When automatic policies and human decisions conflict, the higher rule wins:
 
@@ -51,7 +51,7 @@ A dispatcher can take over a drone and release it. **Taken over** is a flag orth
 
 ## 3. Deployment and external actors
 
-The system is a central backend on a single node (anti-requirements: no HA, no multi-node). Drones, the charging service, and readiness, waypoint, and arrival sources are external actors. In a benchmark run they are played by a simulator that is part of the instrument, identical for every arm. An external actor calls the system with a token of its own role, issued for one tenant.
+The system is a central backend on a single node (anti-requirements: no HA, no multi-node). Drones, the charging service, and readiness, waypoint, and arrival sources are external actors. In a run they are played by a simulator outside the system. An external actor calls the system with a token of its own role, issued for one tenant.
 
 | Direction | Channel | Contract artifact |
 | --- | --- | --- |
@@ -61,7 +61,7 @@ The system is a central backend on a single node (anti-requirements: no HA, no m
 
 The process is given its port, the key that verifies tokens, and the addresses it calls as environment variables, named in `external-api.yaml`.
 
-No broker, queue, or coordinator is required by the contract. An arm may introduce one, and it then appears in its `D-agent` vector.
+No broker, queue, or coordinator is required by the contract; an implementation may introduce one.
 
 Delivery in every direction is **at-least-once**:
 
@@ -94,13 +94,13 @@ Two mission types:
 | Delivery | readiness, arrival at destination |
 | Inspection | readiness, waypoint reached (one per waypoint, in order), arrival at origin |
 
-The dispatcher chooses the drone and gives the route as a sequence of corridors from the drone's location through the origin to the end location. The leg from the drone's location to the origin is part of the route in every respect — range, slots, and restrictions. The system validates both and never computes a route or assigns a drone: route planning and fleet assignment are optimisation problems whose quality the oracle cannot judge.
+The dispatcher chooses the drone and gives the route as a sequence of corridors from the drone's location through the origin to the end location. The leg from the drone's location to the origin is part of the route in every respect — range, slots, and restrictions. The system validates both and never computes a route or assigns a drone: route planning and fleet assignment are optimisation problems, and the contract sets no measure of their quality.
 
 ## 6. Airspace model
 
 Airspace is a graph: transit corridors connect locations (mission origins, destinations, pads), and each corridor has a length. Corridors are undirected. The graph may contain cycles. An idle drone is always at a location, once its first frame has reported one. A zone is a set of corridors. Locations, corridors, and zones are created and never changed or deleted. A route is a sequence of corridors. Each location has a number of take-off slots and landing slots. A mission holds one take-off slot at the first location of its route and one landing slot at its end location from reservation until it completes, is rejected, or is aborted. A restriction applies to zones or corridors, has a validity period, and has a version.
 
-The model needs no geometry: intersection of a route with a restriction is membership of a corridor in a restricted zone, and reachability is a bounded, length-weighted traversal of the corridor graph (program plan §3.2, reachability rule).
+The model needs no geometry: intersection of a route with a restriction is membership of a corridor in a restricted zone, and reachability is a bounded, length-weighted traversal of the corridor graph (SR-ROUTE-02).
 
 ## 7. Scale
 
@@ -109,11 +109,11 @@ Declared as data context, not load:
 - up to a few hundred drones and tens of pads per tenant — lists must be long enough to paginate;
 - several missions competing for the same drone, pad, or slot — concurrency must be real.
 
-The harness never drives telemetry at fleet scale during functional gates. Throughput and latency are not `PASS` criteria (anti-requirements; program plan §7.6).
+Telemetry is never driven at fleet scale while behaviour is checked. Throughput and latency are not required (anti-requirements).
 
 ## 8. Time
 
-The system detects silence and timeouts against its own clock. The contract states each time-dependent behaviour as a window `[T, T + Δ]` with a generous `Δ`; the harness does not control the system's clock, and the API exposes no time-control hook. Time-dependent gates have measured flakiness; above 5% result variance on an unchanged implementation, a gate moves to the descriptive section (program plan §3.8, §13).
+The system detects silence and timeouts against its own clock. The contract states each time-dependent behaviour as a window `[T, T + Δ]` with a generous `Δ`; nothing outside the system controls its clock, and the API exposes no time-control hook.
 
 ## 9. Regulatory provenance
 
