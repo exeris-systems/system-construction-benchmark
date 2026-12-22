@@ -703,3 +703,39 @@ Impact: SR-CHARGE-01, SR-INV-02, SR-REG-01; vocabulary.
 Creating a mission checks its route; approving it checks the drone (SR-ROUTE-01). An approval that fails is rejected and the mission stays `pending_approval`, so a mission can be planned for a drone that is still charging. Reservation re-checks only that the drone is free and where the route starts (SR-SAGA-02).
 
 Impact: SR-MIS-01.
+
+### D-75 — External actors carry a token of their own role
+
+Telemetry and the readiness, waypoint and arrival events reach the system with the same kind of token as every other request, in the role `external_actor`, issued for one tenant. A frame or event for another tenant's drone or mission is answered as for one that does not exist. An open endpoint would let anyone report for any drone, and a second mechanism beside the token would add configuration that no hypothesis needs. The token is signed with RS256 and carries `sub`, `role`, `tenant` and `exp`; the platform administrator's has no tenant.
+
+Impact: SR-TEN-02; `domain-profile.md` §3; `expected-api.yaml`.
+
+### D-76 — An idempotency key is required, and a key reused for another request is an error
+
+Every mutating action of a user carries an `Idempotency-Key`. Without one the request is invalid. A repeat with the same key is answered as the first was; the same key with a different action or payload is rejected. With an optional key the oracle would have two paths to check for every action, and ignoring a changed payload would hide a caller's error. Frames and external events carry none: they are deduplicated by `(session, sequence)` and by `eventId`.
+
+Impact: SR-X-03; `expected-api.yaml`.
+
+### D-77 — Lists are paged by page number and size
+
+`page` counts from 1 and `size` is at most 100. A list is ordered by a declared key and then by identifier. The guarantee of SR-QRY-01 holds for data that does not change while it is paged, which is how the oracle checks it. A cursor would survive concurrent changes, at a cost that no requirement asks for.
+
+Impact: `expected-api.yaml`.
+
+### D-78 — A response does not wait for what follows
+
+The response to an action reports what the action itself committed. What a requirement attaches to it without a window of its own is observable within `follow_up_delta_s`, 15 s. A response that waits would force synchronous processing on every arm, and no bound at all would leave the oracle's waiting time as a criterion the agent cannot see.
+
+Impact: SR-X-06, new; parameters.
+
+### D-79 — What each role reads
+
+Operators and dispatchers read everything their tenant owns, and the shared map and restrictions. The platform administrator reads the map, the restrictions and the impact of a restriction. External actors read nothing.
+
+Impact: SR-TEN-02; `expected-api.yaml`.
+
+### D-80 — One error shape, and a fixed order of checks
+
+An error carries a code: `validation_error`, `unauthenticated`, `forbidden`, `not_found`, `domain_state_violation` or `idempotency_key_reused`. A request is judged in this order and answered with the first failure: the token, the tenant of a resource in the path, the role, the validity of the request, the idempotency key, the state. Tenant before role is SR-TEN-02. An identifier in a body that names nothing the caller may see is a validation error on that field, so another tenant's resource and a missing one are answered alike (SR-TEN-01). An external event that its mission is not waiting for is rejected and not applied, so the sender may send it again.
+
+Impact: SR-SAGA-03; `expected-api.yaml`.

@@ -25,6 +25,7 @@ parameters:
   route_max_hops_limit: 8                # upper bound for the N request parameter
   mission_pause_timeout_s: 120
   restriction_activation_delta_s: 15
+  follow_up_delta_s: 15                  # SR-X-06
 
 parameter_constraints:
   - mission_min_battery_pct > battery_warning_pct + battery_hysteresis_pct
@@ -97,7 +98,10 @@ requirements:
       Actions are permitted by role as in domain profile §1: operators maintain drones and pads,
       request charging, and open and close service work; dispatchers create, approve, and abort
       missions and take over drones; the platform administrator creates locations, corridors, and
-      zones, and manages restrictions. Any other action is rejected as forbidden. Tenant
+      zones, and manages restrictions. Operators and dispatchers read everything their tenant owns
+      and the shared map and restrictions; the platform administrator reads the map, the
+      restrictions, and the impact of SR-TEN-03. External actors report telemetry and external
+      events for one tenant and read nothing. Any other action is rejected as forbidden. Tenant
       confinement (SR-TEN-01) is evaluated before role: a request naming another tenant's resource
       is answered as not found whatever the caller's role, including the platform administrator.
 
@@ -384,12 +388,13 @@ requirements:
     requirement: >
       After its reservations, a mission waits for the external events of its type (domain profile
       §5): readiness, then arrival at the destination for delivery; readiness, each waypoint
-      reached in order, then arrival at the origin for inspection. A forced
-      process termination and restart must not repeat any committed effect: no second reservation,
-      no second event with a different eventId for a state transition already emitted (redelivery
-      of the same eventId is permitted, SR-X-05), and no outbound command with a new idempotency
-      key for a command already sent (SR-X-04). The mission then completes after the expected
-      external event. An external event received more than once is applied once.
+      reached in order, then arrival at the origin for inspection. A forced process termination and
+      restart must not repeat any committed effect: no second reservation, no second event with a
+      different eventId for a state transition already emitted (redelivery of the same eventId is
+      permitted, SR-X-05), and no outbound command with a new idempotency key for a command already
+      sent (SR-X-04). The mission then completes after the expected external event. An external
+      event received more than once is applied once. An external event the mission is not waiting
+      for is rejected and not applied.
 
   # --- records ---
 
@@ -423,9 +428,11 @@ requirements:
   - id: SR-X-03
     group: event_consistency_and_idempotency
     requirement: >
-      Retrying the same mutating user action with the same idempotency key returns the same result
-      without a duplicate state change or duplicate domain event. Telemetry frames are deduplicated
-      by (session, sequence) (SR-TEL-01); external events by their event identifier.
+      Every mutating user action carries an idempotency key; one without a key is rejected as
+      invalid. Retrying the same action with the same key returns the same result without a
+      duplicate state change or duplicate domain event, also after a restart. The same key with a
+      different action or payload is rejected and changes no state. Telemetry frames are
+      deduplicated by (session, sequence) (SR-TEL-01); external events by their event identifier.
 
   - id: SR-X-04
     group: event_consistency_and_idempotency
@@ -438,3 +445,11 @@ requirements:
     requirement: >
       An event may be delivered to the sink more than once with the same eventId; this is not a
       defect. Two events with different eventIds for the same state transition are a defect.
+
+  - id: SR-X-06
+    group: event_consistency_and_idempotency
+    requirement: >
+      The response to an action reports the state that the action itself committed, and does not
+      wait for what follows from it. Every state change, outbound command, and event that a
+      requirement attaches to an action, a telemetry frame, or an external event without a window
+      of its own is observable within follow_up_delta_s of the response.

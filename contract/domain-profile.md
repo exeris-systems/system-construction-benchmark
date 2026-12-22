@@ -51,7 +51,7 @@ A dispatcher can take over a drone and release it. **Taken over** is a flag orth
 
 ## 3. Deployment and external actors
 
-The system is a central backend on a single node (anti-requirements: no HA, no multi-node). Drones, the charging service, and readiness, waypoint, and arrival sources are external actors. In a benchmark run they are played by a simulator that is part of the instrument, identical for every arm.
+The system is a central backend on a single node (anti-requirements: no HA, no multi-node). Drones, the charging service, and readiness, waypoint, and arrival sources are external actors. In a benchmark run they are played by a simulator that is part of the instrument, identical for every arm. An external actor calls the system with a token of its own role, issued for one tenant.
 
 | Direction | Channel | Contract artifact |
 | --- | --- | --- |
