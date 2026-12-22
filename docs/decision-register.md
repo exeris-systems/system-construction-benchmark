@@ -796,7 +796,7 @@ Impact: `dod.yaml`; `neutrality-audit.md`.
 
 ### D-90 — UI gates are written with the UI requirements
 
-`dod.yaml` holds the backend gates. The contract has no requirement about the user interface yet, and a gate needs one to check. The UI requirements and their gates are the next step of the Phase 1 plan; D-44 stands.
+A gate needs a requirement to check, so the backend gates are written first, and the UI requirements and their gates together, after them (D-94 to D-98); D-44 stands.
 
 Impact: Phase 1 plan; `dod.yaml`.
 
@@ -814,6 +814,36 @@ Impact: SR-OVR-01.
 
 ### D-93 — Every gate has a mutant, listed in `mutants/mutants.yaml`
 
-An item without a mutation test is not a gate (program plan §3.2), so each of the 115 gates has a mutant that it must fail: the 19 of the program plan, two of which are used later (D-90, D-91), and 100 written with the gates. The list is in `mutants/mutants.yaml`; the broken builds are written in the mutation-suite step. Mutant identifiers are stable, as requirement identifiers are.
+An item without a mutation test is not a gate (program plan §3.2), so each gate has a mutant that it must fail: the 19 of the program plan, of which M-07 is used later (D-91), and those written with the gates. The list is in `mutants/mutants.yaml`; the broken builds are written in the mutation-suite step. Mutant identifiers are stable, as requirement identifiers are.
 
 Impact: `mutants/mutants.yaml`; program plan §4.5; Phase 1 plan.
+
+### D-94 — The user interface serves the operator and the dispatcher
+
+The interface has four views: drones, missions, incidents and charging requests, with the details of a drone and of a mission. The platform administrator, the map and the restrictions are reached through the API only.
+
+Impact: SR-UI-02 to SR-UI-04, new; `dod.yaml`.
+
+### D-95 — The interface performs five actions
+
+Taking over and releasing a drone, requesting charging, and approving and aborting a mission are done from the interface. Every other action is done through the API only, so no UI gate repeats an API gate for it.
+
+Impact: SR-UI-05, new.
+
+### D-96 — The interface is entered with a pasted token
+
+The test stand issues the tokens (D-75), so the system has no sign-in of its own and no session. The interface opens with a field for the token and uses that token for every call.
+
+Impact: SR-UI-01, new.
+
+### D-97 — A view shows a change within two seconds
+
+`ui_refresh_delta_s` is 2, as in program plan §3.8, counted from the change being readable through the API. The gates that depend on it are time-dependent, and the trial of D-05 decides whether they stay gated.
+
+Impact: SR-UI-06, new; `dod.yaml`; mutant M-14.
+
+### D-98 — The interface is served under `/ui/` and read by fixed names
+
+The interface is served by the process that serves the API, under `/ui/`, as the frontend process policy of `arms.yaml` requires. A check finds everything by accessible role and name, so the requirements fix the names of the links, tables, column headers, fields and buttons; these are names, set as D-14 sets the others. A table shows the first `ui_list_rows` (100) records and states how many match; the interface has no paging.
+
+Impact: SR-UI-01 to SR-UI-04, new; `dod.yaml`.
