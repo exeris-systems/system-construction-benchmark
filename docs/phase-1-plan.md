@@ -42,6 +42,7 @@ agent and compares no arms (program plan §14).
 | `contract/domain-model.yaml` | entities, fields, states and actions (D-14) |
 | `contract/expected-api.yaml` | 50 operations with their roles, requirements, payloads and errors |
 | `contract/external-api.yaml` | drone commands, charge-service requests, event delivery, and the process configuration |
+| `contract/expected-events.yaml` | 37 events with their entity, their requirements and what each carries |
 | `contract/anti-requirements.md` | user-visible and technical items, synchronised with brief §8 |
 
 Track S — requirements elicitation measured per model — runs in parallel and does not feed the
@@ -50,32 +51,30 @@ not derived from independent user stories, and every report says so (D-46).
 
 ## Work, in dependency order
 
-1. **Name the events**, in the vocabulary of `domain-model.yaml`: `expected-events.yaml`, with
-   event names and payloads, delivered by webhook (§3.1, D-14, D-18).
-2. **Write the DOD.** `dod.yaml` from the requirements, one behaviour per gate (§4.1 rule 4), each
+1. **Write the DOD.** `dod.yaml` from the requirements, one behaviour per gate (§4.1 rule 4), each
    with an authored `rationale` (D-46), UI gates included (D-44), and `failure-scenarios.yaml`
    including REC-1/2/3 (§3.7).
-3. **Render the agent brief.** A render step from `contract/` into `contract/agent-brief/`, hashed,
+2. **Render the agent brief.** A render step from `contract/` into `contract/agent-brief/`, hashed,
    carrying only what D-09 allows.
-4. **Build the simulator and the event sink.** Drones, charging service, and readiness, waypoint and
+3. **Build the simulator and the event sink.** Drones, charging service, and readiness, waypoint and
    arrival sources as one versioned component, with control scenarios whose result is
    arm-independent by construction (D-17). The sink deduplicates by `eventId` and queries the API on
    receipt, which makes publication before commit observable (D-18).
-5. **Build the oracle, gate group by gate group**, each check observing only at the process boundary
+4. **Build the oracle, gate group by gate group**, each check observing only at the process boundary
    and publishing the distribution behind an aggregate verdict (§4.1): registration, validation and
    query; tenancy and access; telemetry and connectivity; charging; missions, routing and airspace;
    durable execution and recovery; events and idempotency.
-6. **Write the mutation suite** for the gates that exist: M-01 to M-19 where their gate is in the
+5. **Write the mutation suite** for the gates that exist: M-01 to M-19 where their gate is in the
    contract, each a reproducible broken build with the check that must fail it (§4.5).
-7. **Build the two reference implementations** — Exeris and Spring vanilla — from the contract,
+6. **Build the two reference implementations** — Exeris and Spring vanilla — from the contract,
    agent-built if convenient; they are instrument, never shown to a scored run, and implement the
    construction contract only (D-15).
-8. **Calibrate.** Both references pass; every mutant is caught for its intended reason; repeated runs
+7. **Calibrate.** Both references pass; every mutant is caught for its intended reason; repeated runs
    are stable; the flakiness trials of D-05 and D-20 are recorded.
-9. **Declare coverage and arms**, run the neutrality audit under its published procedure, and open
+8. **Declare coverage and arms**, run the neutrality audit under its published procedure, and open
    the comment window (D-03).
-10. **Version the contract** (`CONTRACT_VERSION` 1.0.0) and hand over to Phase 2. The contract is
-    frozen with the preregistration in Phase 3 (§12.2).
+9. **Version the contract** (`CONTRACT_VERSION` 1.0.0) and hand over to Phase 2. The contract is
+   frozen with the preregistration in Phase 3 (§12.2).
 
 ## Out of scope
 
