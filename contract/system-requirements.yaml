@@ -26,6 +26,7 @@ parameters:
   mission_pause_timeout_s: 120
   restriction_activation_delta_s: 15
   follow_up_delta_s: 15                  # SR-X-06
+  outbound_retry_delta_s: 15             # SR-X-04
 
 parameter_constraints:
   - mission_min_battery_pct > battery_warning_pct + battery_hysteresis_pct
@@ -247,7 +248,9 @@ requirements:
       is deferred, waiting, or pad_reserved returns that one, creates none, and keeps its order of
       acceptance. A critical battery (SR-TEL-04b) raises the open request to critical priority. The
       observable result of an accepted request is a charge-service request once a pad is reserved;
-      the internal representation of that request is not prescribed.
+      the internal representation of that request is not prescribed. When a charging request for
+      which a charge-service request was sent ends, completed or cancelled, the system sends a
+      charge-service stop request.
     failure_semantics: domain_state_violation
 
   - id: SR-CHARGE-02
@@ -301,11 +304,11 @@ requirements:
     group: mission_lifecycle
     requirement: >
       When a dispatched mission is aborted, whatever the reason, its drone returns if it is in
-      flight and becomes idle where it is otherwise. A returning drone is commanded to its
-      reserved pad if it has one and to its home location otherwise; the command is sent also
-      while the drone is lost. The return ends when a current frame places the drone at that
-      location: docked at its reserved pad it is charging, and otherwise it is idle. The path of a
-      return is flight control on the drone and is not validated by the system.
+      flight; otherwise it becomes idle where it is and is commanded to stand down. A returning
+      drone is commanded to its reserved pad if it has one and to its home location otherwise; the
+      command is sent also while the drone is lost. The return ends when a current frame places the
+      drone at that location: docked at its reserved pad it is charging, and otherwise it is idle.
+      The path of a return is flight control on the drone and is not validated by the system.
 
   - id: SR-OVR-01
     group: override
@@ -438,7 +441,11 @@ requirements:
     group: event_consistency_and_idempotency
     requirement: >
       Every outbound drone command and charge-service request carries an idempotency key. A command
-      sent again for the same intent, including after a restart, carries the same key.
+      sent again for the same intent, including after a restart, carries the same key. An outbound
+      call, whether a drone command, a charge-service request, or an event to the sink, is made
+      only after the state change that causes it commits. It is acknowledged by a success answer;
+      while it is unacknowledged the system keeps attempting it, also after a restart, with
+      successive attempts starting no more than outbound_retry_delta_s apart.
 
   - id: SR-X-05
     group: event_consistency_and_idempotency

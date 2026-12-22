@@ -739,3 +739,27 @@ Impact: SR-TEN-02; `expected-api.yaml`.
 An error carries a code: `validation_error`, `unauthenticated`, `forbidden`, `not_found`, `domain_state_violation` or `idempotency_key_reused`. A request is judged in this order and answered with the first failure: the token, the tenant of a resource in the path, the role, the validity of the request, the idempotency key, the state. Tenant before role is SR-TEN-02. An identifier in a body that names nothing the caller may see is a validation error on that field, so another tenant's resource and a missing one are answered alike (SR-TEN-01). An external event that its mission is not waiting for is rejected and not applied, so the sender may send it again.
 
 Impact: SR-SAGA-03; `expected-api.yaml`.
+
+### D-81 — An outbound call is attempted until it is acknowledged
+
+A drone command, a charge-service request and an event to the sink are acknowledged by a success answer. While one is unacknowledged the system keeps attempting it, also after a restart, and successive attempts start no more than `outbound_retry_delta_s`, 15 s, apart. Every attempt carries the same key. A limit on attempts would need a rule for the mission or the charge whose command never arrived, and without a duty to retry the simulator could not test a lost command.
+
+Impact: SR-X-04; parameters; `external-api.yaml`.
+
+### D-82 — Three drone commands and two charge-service requests
+
+A drone is told to fly a mission (`dispatch`), to return to a pad or a location (`return`), or that the mission it was given is called off while it is on the ground (`stand-down`). Without the last, a drone would hold a dispatch that nobody withdrew. The charging service is asked to start when a pad is reserved for a request, and to stop when a request for which a start was sent ends.
+
+Impact: SR-MIS-02, SR-CHARGE-01; `external-api.yaml`.
+
+### D-83 — The process is configured by environment variables
+
+The port, the public key that verifies tokens, and the addresses of the drone command service, the charging service and the event sink reach the process as five named environment variables, the same for every arm. A file would need code to read it in a set format, and leaving this to the harness would give each arm its own instructions. What only one arm needs, such as the address of its store, stays with the harness.
+
+Impact: `external-api.yaml`; `domain-profile.md` §3; Phase 2 harness.
+
+### D-84 — Outbound calls carry no credentials
+
+The system authenticates nothing it calls and sends no token: it holds only the public key (D-23). The simulator and the sink are instrument on the run's own network.
+
+Impact: `external-api.yaml`.

@@ -1,0 +1,295 @@
+openapi: 3.0.3
+info:
+  title: Autonomous Drone Fleet Manager — what the system calls
+  version: 0.1.0
+  description: |-
+    The calls the system makes, and what its process is given to make them (decision register
+    D-17, D-18). Behaviour is in system-requirements.yaml and names are those of
+    domain-model.yaml. In a run the three services are played by the simulator and the event sink
+    of the instrument, identical for every arm.
+
+    Process configuration. `x-process-configuration` lists the environment variables the process
+    reads at start. The system serves expected-api.yaml over plain HTTP on the given port. Any
+    other setting an arm needs, such as the address of its store, is given by the harness and is
+    not part of the contract.
+
+    Every call is made after the state change that causes it has committed, and never for a
+    change that was rolled back (SR-X-01, SR-X-04). Calls carry no credentials.
+
+    Idempotency. A drone command and a charge-service request carry an Idempotency-Key that
+    identifies the intent: one mission dispatched, one return to one target, one mission stood
+    down, one start or stop for one charging request. Every attempt at the same intent carries
+    the same key, also after a restart of the process; a new intent, such as a return to a
+    different target, carries a new key. An event carries its eventId instead (SR-X-02).
+
+    Delivery. A call is acknowledged by any 2xx answer. While a call is unacknowledged the system
+    keeps attempting it, also after a restart, and two successive attempts start no more than
+    outbound_retry_delta_s apart. The first attempt is made within the window that the
+    requirements give the state change: its own, or follow_up_delta_s (SR-X-06). Different calls
+    are independent, and no order between them is guaranteed.
+
+    Every operation lists the requirements that govern it in `x-requirements`. Absent values are
+    omitted, never null.
+x-process-configuration:
+  FLEET_HTTP_PORT:
+    description: The TCP port on which the system serves expected-api.yaml.
+    example: '8080'
+  FLEET_TOKEN_PUBLIC_KEY:
+    description: >-
+      The RSA public key that verifies every token, as PEM text of a SubjectPublicKeyInfo
+      structure (D-23, D-75).
+  FLEET_DRONE_COMMAND_URL:
+    description: Base address of the drone command service, without a trailing slash.
+    example: http://simulator:9000/drone-commands
+  FLEET_CHARGE_SERVICE_URL:
+    description: Base address of the charging service, without a trailing slash.
+    example: http://simulator:9000/charge-service
+  FLEET_EVENT_SINK_URL:
+    description: The address to which every domain event is posted.
+    example: http://sink:9100/events
+paths:
+  /drones/{droneId}/dispatch:
+    servers:
+    - url: '{FLEET_DRONE_COMMAND_URL}'
+      variables:
+        FLEET_DRONE_COMMAND_URL:
+          default: http://simulator:9000/drone-commands
+    post:
+      operationId: dispatchDrone
+      summary: Tell a drone to fly a mission.
+      description: Sent once the mission's reservations are held and the mission is dispatched.
+      x-requirements: [SR-SAGA-02, SR-SAGA-03, SR-X-04]
+      parameters:
+      - $ref: '#/components/parameters/DroneId'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/CorrelationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DispatchCommand'
+      responses:
+        '204':
+          $ref: '#/components/responses/Acknowledged'
+  /drones/{droneId}/return:
+    servers:
+    - url: '{FLEET_DRONE_COMMAND_URL}'
+      variables:
+        FLEET_DRONE_COMMAND_URL:
+          default: http://simulator:9000/drone-commands
+    post:
+      operationId: returnDrone
+      summary: Tell a drone to return to a pad or to a location.
+      description: >-
+        Sent whenever a drone becomes returning, and again with a new key when the target of a
+        return changes. It is sent also while the drone is lost (SR-MIS-02).
+      x-requirements: [SR-MIS-02, SR-CHARGE-02, SR-TEL-04b, SR-X-04]
+      parameters:
+      - $ref: '#/components/parameters/DroneId'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/CorrelationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReturnCommand'
+      responses:
+        '204':
+          $ref: '#/components/responses/Acknowledged'
+  /drones/{droneId}/stand-down:
+    servers:
+    - url: '{FLEET_DRONE_COMMAND_URL}'
+      variables:
+        FLEET_DRONE_COMMAND_URL:
+          default: http://simulator:9000/drone-commands
+    post:
+      operationId: standDownDrone
+      summary: Tell a drone on the ground that its mission is called off.
+      description: >-
+        Sent when a dispatched mission is aborted while its drone is not in flight; the drone
+        stays where it is.
+      x-requirements: [SR-MIS-02, SR-X-04]
+      parameters:
+      - $ref: '#/components/parameters/DroneId'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/CorrelationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StandDownCommand'
+      responses:
+        '204':
+          $ref: '#/components/responses/Acknowledged'
+  /charges/start:
+    servers:
+    - url: '{FLEET_CHARGE_SERVICE_URL}'
+      variables:
+        FLEET_CHARGE_SERVICE_URL:
+          default: http://simulator:9000/charge-service
+    post:
+      operationId: startCharge
+      summary: Ask the charging service to charge a drone at a pad.
+      description: Sent when a pad is reserved for a charging request.
+      x-requirements: [SR-CHARGE-01, SR-CHARGE-02, SR-X-04]
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/CorrelationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChargeCall'
+      responses:
+        '204':
+          $ref: '#/components/responses/Acknowledged'
+  /charges/stop:
+    servers:
+    - url: '{FLEET_CHARGE_SERVICE_URL}'
+      variables:
+        FLEET_CHARGE_SERVICE_URL:
+          default: http://simulator:9000/charge-service
+    post:
+      operationId: stopCharge
+      summary: Tell the charging service that a charging request has ended.
+      description: >-
+        Sent when a charging request for which a start was sent ends, completed or cancelled.
+      x-requirements: [SR-CHARGE-01, SR-CHARGE-04, SR-INV-02, SR-X-04]
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/CorrelationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChargeCall'
+      responses:
+        '204':
+          $ref: '#/components/responses/Acknowledged'
+  /:
+    servers:
+    - url: '{FLEET_EVENT_SINK_URL}'
+      variables:
+        FLEET_EVENT_SINK_URL:
+          default: http://sink:9100/events
+    post:
+      operationId: deliverEvent
+      summary: Deliver one domain event.
+      description: >-
+        The body is one event as expected-events.yaml defines it. On receipt the sink reads the
+        system's API at once, and the state the event represents must already be visible
+        (D-18). The same eventId may be delivered more than once (SR-X-05).
+      x-requirements: [SR-X-01, SR-X-02, SR-X-05]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: One event; its fields are in expected-events.yaml.
+              required: [eventId]
+              properties:
+                eventId:
+                  type: string
+      responses:
+        '204':
+          $ref: '#/components/responses/Acknowledged'
+components:
+  parameters:
+    DroneId:
+      name: droneId
+      in: path
+      required: true
+      schema:
+        type: string
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: Identifies the intent; the same on every attempt (SR-X-04).
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 128
+    CorrelationId:
+      name: X-Correlation-Id
+      in: header
+      required: true
+      description: The correlation identifier of the events of the same state change (SR-X-02).
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 128
+  responses:
+    Acknowledged:
+      description: >-
+        The call is acknowledged. Any 2xx answer acknowledges; any other answer, or none, leaves
+        the call unacknowledged.
+  schemas:
+    DispatchCommand:
+      type: object
+      required: [tenant, mission, type, route]
+      properties:
+        tenant:
+          type: string
+        mission:
+          type: string
+          description: Mission id.
+        type:
+          type: string
+          enum: [delivery, inspection]
+        route:
+          type: array
+          minItems: 1
+          description: Corridor ids in order, as the mission gives them.
+          items:
+            type: string
+        waypoints:
+          type: array
+          description: Location ids in order; inspection only.
+          items:
+            type: string
+    ReturnCommand:
+      type: object
+      required: [tenant, reason, target]
+      properties:
+        tenant:
+          type: string
+        reason:
+          type: string
+          enum: [charging, critical_battery, mission_aborted]
+        target:
+          type: string
+          description: Location id.
+        pad:
+          type: string
+          description: ChargingPad id; present when the drone returns to a reserved pad.
+    StandDownCommand:
+      type: object
+      required: [tenant, mission]
+      properties:
+        tenant:
+          type: string
+        mission:
+          type: string
+          description: The aborted mission's id.
+    ChargeCall:
+      type: object
+      required: [tenant, chargeRequest, drone, pad]
+      properties:
+        tenant:
+          type: string
+        chargeRequest:
+          type: string
+          description: ChargeRequest id.
+        drone:
+          type: string
+          description: Drone id.
+        pad:
+          type: string
+          description: ChargingPad id.
