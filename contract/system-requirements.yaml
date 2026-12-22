@@ -342,7 +342,6 @@ requirements:
       does not exceed the drone's effective range: model range × current battery fraction × (1 −
       range_safety_reserve_pct). For each drone it returns the hop count and total length of that
       path. The corridor graph may contain cycles.
-    reachable_without: [graph_engine]
 
   - id: SR-ROUTE-03a
     group: eligibility_and_routing

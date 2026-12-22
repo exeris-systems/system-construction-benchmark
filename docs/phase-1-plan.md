@@ -47,6 +47,7 @@ agent and compares no arms (program plan §14).
 | `contract/failure-scenarios.yaml` | 14 scenarios, REC-1 to REC-3 among them |
 | `mutants/mutants.yaml` | the 138 defects the oracle must catch, with the gates that must fail on each |
 | `contract/anti-requirements.md` | user-visible and technical items, synchronised with brief §8 |
+| `contract/agent-brief/` | the projection an agent is shown, rendered by `harness/render_agent_brief.py`, with the hash of each file and of the brief |
 
 Track S — requirements elicitation measured per model — runs in parallel and does not feed the
 contract (D-45, D-46). The cost of this order: every gate's rationale is the contract author's own,
@@ -54,8 +55,9 @@ not derived from independent user stories, and every report says so (D-46).
 
 ## Work, in dependency order
 
-1. **Render the agent brief.** A render step from `contract/` into `contract/agent-brief/`, hashed,
-   carrying only what D-09 allows.
+1. **Take the instrument's vocabulary out of what an agent reads.** The files copied into the
+   brief name arms, the harness, Track S and decisions; `render_agent_brief.py --vocabulary` lists
+   every mention. The sources are reworded, and the listing then fails the check (D-99).
 2. **Build the simulator and the event sink.** Drones, charging service, and readiness, waypoint and
    arrival sources as one versioned component, with control scenarios whose result is
    arm-independent by construction (D-17). The sink deduplicates by `eventId` and queries the API on

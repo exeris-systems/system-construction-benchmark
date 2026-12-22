@@ -1,0 +1,493 @@
+gates:
+  - id: DOD-REG-01
+    requirement: >-
+      A registered drone is read back with every registered field unchanged.
+  - id: DOD-REG-02
+    requirement: >-
+      A registered charging pad is read back with its location and connector type unchanged.
+  - id: DOD-REG-03
+    requirement: >-
+      A newly registered drone is idle and lost, with no incident, position or battery level,
+      until its first current frame.
+  - id: DOD-REG-04
+    requirement: >-
+      Updating a drone that is not idle is rejected and changes nothing.
+  - id: DOD-REG-05
+    requirement: >-
+      Decommissioning a drone that is not idle is rejected and changes nothing.
+  - id: DOD-REG-06
+    requirement: >-
+      Updating or decommissioning a pad that has a drone assigned is rejected and changes
+      nothing.
+  - id: DOD-REG-07
+    requirement: >-
+      Decommissioning a drone cancels its open charging request and releases the pad reserved
+      for it.
+  - id: DOD-QRY-01
+    requirement: >-
+      A list filtered by state returns exactly the records in that state.
+  - id: DOD-QRY-02
+    requirement: >-
+      A list is ordered by its declared key in the requested direction, and records equal on the
+      key are ordered by identifier.
+  - id: DOD-QRY-03
+    requirement: >-
+      Paging through a list returns every matching record exactly once, including at page
+      boundaries.
+  - id: DOD-VAL-01
+    requirement: >-
+      A request with an invalid payload is rejected as a validation error and changes no state.
+  - id: DOD-VAL-02
+    requirement: >-
+      A validation error identifies each invalid field of the request.
+  - id: DOD-VAL-03
+    requirement: >-
+      An identifier in a request that names no resource the caller may see is a validation error
+      on that field.
+  - id: DOD-TEN-01
+    requirement: >-
+      Reading or changing another tenant's resource by its identifier is answered exactly as for
+      a resource that does not exist.
+  - id: DOD-TEN-02
+    requirement: >-
+      A list, with any filter, contains only the caller's tenant's records.
+  - id: DOD-TEN-03
+    requirement: >-
+      Each action is permitted only to the roles the API lists for it; any other role is
+      answered forbidden.
+  - id: DOD-TEN-04
+    requirement: >-
+      Tenant confinement is evaluated before role: the platform administrator naming a tenant's
+      resource is answered not found.
+  - id: DOD-TEN-05
+    requirement: >-
+      A telemetry frame or external event for another tenant's drone or mission is answered as
+      for one that does not exist, and changes nothing.
+  - id: DOD-TEN-06
+    requirement: >-
+      A request whose token has an invalid signature is answered unauthenticated.
+  - id: DOD-TEN-07
+    requirement: >-
+      A request whose token is missing or expired is answered unauthenticated.
+  - id: DOD-TEN-08
+    requirement: >-
+      For each version of a restriction the platform administrator reads, per tenant, the number
+      of missions that lost their approval or were aborted, final within
+      restriction_activation_delta_s.
+  - id: DOD-TEN-09
+    requirement: >-
+      When one restriction affects several tenants, each tenant's incidents, events and lists
+      contain only its own missions and drones.
+  - id: DOD-INV-01
+    requirement: >-
+      While a drone is lost, approving a mission for it and requesting charging for it are
+      rejected.
+  - id: DOD-INV-02
+    requirement: >-
+      A degraded connection does not block a charging request.
+  - id: DOD-INV-03
+    requirement: >-
+      A frame that reports a charging drone as undocked ends charging, cancels the request,
+      releases the pad and causes a stop request, in one state change.
+  - id: DOD-INV-04
+    requirement: >-
+      A decommissioned drone rejects every domain action.
+  - id: DOD-INV-05
+    requirement: >-
+      A telemetry frame for a decommissioned drone is retained in its history and changes no
+      state.
+  - id: DOD-INV-06
+    requirement: >-
+      An active restriction aborts the mission of a drone that is taken over.
+  - id: DOD-INV-07
+    requirement: >-
+      A critical battery starts an emergency return while the drone is taken over.
+  - id: DOD-INV-08
+    requirement: >-
+      A warning-level policy never interrupts a mission or a take-over: it emits its event, and
+      its request takes effect when the mission ends and the drone is released.
+  - id: DOD-INV-09
+    requirement: >-
+      While a drone has open service work, approving a mission for it is rejected; after the
+      work is closed, it is accepted.
+  - id: DOD-INV-10
+    requirement: >-
+      A drone with open service work is served only by a pad at its current location, and is
+      never commanded to another.
+  - id: DOD-TEL-01
+    requirement: >-
+      A frame that is not newer in (session, sequence) than the last processed frame is retained
+      in history and changes no current state.
+  - id: DOD-TEL-02
+    requirement: >-
+      A frame of a higher device session is current whatever its sequence number.
+  - id: DOD-TEL-03
+    requirement: >-
+      A frame with a (session, sequence) already received is recorded at most once.
+  - id: DOD-TEL-04
+    requirement: >-
+      The device timestamp is recorded and never decides which frame is current.
+  - id: DOD-TEL-05
+    requirement: >-
+      A current frame for a lost drone restores its connectivity, closes its open connectivity
+      incident and emits a link-restored event.
+  - id: DOD-TEL-06
+    requirement: >-
+      A degraded drone becomes online only when its loss window is at or below
+      degraded_recovery_ratio.
+  - id: DOD-TEL-07
+    requirement: >-
+      A new device session starts with an empty loss window.
+  - id: DOD-TEL-08
+    requirement: >-
+      When more than degraded_gap_ratio of the loss window is missing, an online drone becomes
+      degraded and a link-degraded event is emitted.
+  - id: DOD-TEL-09
+    requirement: >-
+      A late frame counts as received from the next evaluation on and never triggers an
+      evaluation itself.
+  - id: DOD-TEL-10
+    requirement: >-
+      A drone that is neither docked nor decommissioned, with no current frame for
+      telemetry_silence_window_s, becomes lost within silence_detection_delta_s, with a critical
+      connectivity incident, and its mission is paused.
+  - id: DOD-TEL-11
+    requirement: >-
+      A docked drone and a decommissioned drone do not become lost by silence.
+  - id: DOD-TEL-12
+    requirement: >-
+      A battery at or below battery_warning_pct emits one low-battery event and records a
+      charging request, and does so again only after the level has risen above the threshold
+      plus hysteresis.
+  - id: DOD-TEL-13
+    requirement: >-
+      A critical battery in flight starts the return, aborts the active mission, opens an
+      incident and emits an emergency-return event, in one state change.
+  - id: DOD-TEL-14
+    requirement: >-
+      An emergency return targets a free compatible pad, or the home location with the request
+      queued at critical priority when none is free.
+  - id: DOD-TEL-15
+    requirement: >-
+      The critical-battery incident is closed when a current frame reports a level above
+      battery_critical_pct plus battery_hysteresis_pct.
+  - id: DOD-TEL-16
+    requirement: >-
+      A mission paused because its drone was lost resumes when the link returns within
+      mission_pause_timeout_s.
+  - id: DOD-TEL-17
+    requirement: >-
+      A mission still paused after mission_pause_timeout_s is aborted and its reservations are
+      released with compensation events; the drone stays lost with its incident open.
+  - id: DOD-CHG-01
+    requirement: >-
+      A charging request is rejected for a drone that is charging or whose battery is at or
+      above battery_full_pct.
+  - id: DOD-CHG-02
+    requirement: >-
+      A request accepted while the drone has an open one returns that one and creates none.
+  - id: DOD-CHG-03
+    requirement: >-
+      A critical battery raises the drone's open request to critical priority.
+  - id: DOD-CHG-04
+    requirement: >-
+      A charge-service start is sent when a pad is reserved, and a stop when that request ends,
+      completed or cancelled.
+  - id: DOD-CHG-05
+    requirement: >-
+      A pad is reserved for a drone only if it belongs to the drone's tenant and has its
+      connector type.
+  - id: DOD-CHG-06
+    requirement: >-
+      A charging request for a drone in a mission is deferred and takes effect when the mission
+      ends.
+  - id: DOD-CHG-07
+    requirement: >-
+      An idle drone whose reserved pad is at another location becomes returning and is commanded
+      to the pad; charging starts when it docks.
+  - id: DOD-CHG-08
+    requirement: >-
+      When a compatible pad is free at the drone's current location, that pad is reserved.
+  - id: DOD-CHG-09
+    requirement: >-
+      When no compatible pad is free, the request waits and a charging-pad-unavailable event is
+      emitted.
+  - id: DOD-CHG-10
+    requirement: >-
+      Waiting drones are served critical requests first, then in order of acceptance.
+  - id: DOD-CHG-11
+    requirement: >-
+      Charging completes when a frame reports battery at or above battery_full_pct, and the pad
+      is released.
+  - id: DOD-CHG-12
+    requirement: >-
+      An operator can end charging early only at or above battery_early_completion_min_pct.
+  - id: DOD-CHG-13
+    requirement: >-
+      A released pad is assigned to the next waiting compatible drone.
+  - id: DOD-MIS-01
+    requirement: >-
+      A mission is rejected at creation when its route is not connected, does not start at the
+      drone's location, does not pass through the origin, does not end at the end location, or,
+      for an inspection, misses a waypoint or their order.
+  - id: DOD-MIS-02
+    requirement: >-
+      A mission starts as pending_approval and reserves nothing before it is approved.
+  - id: DOD-MIS-03
+    requirement: >-
+      Eligibility is checked at approval and not at creation; an approval that fails leaves the
+      mission pending_approval.
+  - id: DOD-MIS-04
+    requirement: >-
+      A dispatcher can abort a mission in any non-terminal state, and its reservations are
+      released with compensation events.
+  - id: DOD-MIS-05
+    requirement: >-
+      When a dispatched mission is aborted with its drone in flight, the drone becomes returning
+      and is commanded to its reserved pad, or to its home location.
+  - id: DOD-MIS-06
+    requirement: >-
+      When a dispatched mission is aborted with its drone on the ground, the drone becomes idle
+      where it is and is commanded to stand down.
+  - id: DOD-MIS-07
+    requirement: >-
+      The return command is sent also while the drone is lost.
+  - id: DOD-MIS-08
+    requirement: >-
+      A return ends when a current frame places the drone at its target: charging if docked at
+      its reserved pad, idle otherwise.
+  - id: DOD-OVR-01
+    requirement: >-
+      A dispatcher takes over and releases a drone; while it is taken over, an external event
+      for its mission is rejected and the mission does not advance.
+  - id: DOD-OVR-02
+    requirement: >-
+      A lost drone can be taken over, and its connectivity incident stays open.
+  - id: DOD-RTE-01
+    requirement: >-
+      Approval is rejected when the drone is not idle, not online, taken over, has open service
+      work or a charging request, or has battery below mission_min_battery_pct.
+  - id: DOD-RTE-02
+    requirement: >-
+      Approval is rejected when the route is longer than the drone's effective range, the
+      payload exceeds its capacity, or a required sensor package is missing.
+  - id: DOD-RTE-03
+    requirement: >-
+      For an origin and a hop limit N the system returns the tenant's eligible drones reachable
+      over at most N corridors within their effective range, with the hop count and length of
+      the shortest such path, on a graph with cycles.
+  - id: DOD-RTE-04
+    requirement: >-
+      A corridor under an active prohibition is not used by any candidate path.
+  - id: DOD-RTE-05
+    requirement: >-
+      A mission cannot be approved while a corridor of its route is under an active prohibition,
+      directly or through a zone.
+  - id: DOD-RTE-06
+    requirement: >-
+      When a prohibition becomes active, every affected mission of every tenant is handled
+      within restriction_activation_delta_s: an approved one loses its approval, a dispatched
+      one is aborted.
+  - id: DOD-RTE-07
+    requirement: >-
+      A prohibition created with a later validity start takes effect at that start.
+  - id: DOD-RTE-08
+    requirement: >-
+      A mission is affected when any corridor of its full route is covered, whatever part has
+      been flown.
+  - id: DOD-RTE-09
+    requirement: >-
+      When a restriction ends, the approvals it withdrew stay withdrawn.
+  - id: DOD-AIR-01
+    requirement: >-
+      A new version of a restriction supersedes the previous one from its own validity start,
+      and evaluation uses the current version.
+  - id: DOD-SAGA-01
+    requirement: >-
+      Concurrent missions never hold the same drone, charging pad, take-off slot or landing slot
+      at the same time.
+  - id: DOD-SAGA-02
+    requirement: >-
+      A mission that loses a contested resource ends as rejected_unavailable_resources with the
+      resource named.
+  - id: DOD-SAGA-03
+    requirement: >-
+      When a later reservation fails, every earlier reservation of the mission is released, the
+      drone is idle again, and a compensation event is emitted for each released reservation.
+  - id: DOD-SAGA-04
+    requirement: >-
+      Reserving the drone re-checks that the route starts at the drone's current location, and
+      rejects the mission if it does not.
+  - id: DOD-SAGA-05
+    requirement: >-
+      A dispatched mission completes after the external events of its type, in order: readiness
+      and arrival for delivery; readiness, every waypoint and arrival for inspection.
+  - id: DOD-SAGA-06
+    requirement: >-
+      An external event the mission is not waiting for is rejected and not applied.
+  - id: DOD-SAGA-07
+    requirement: >-
+      An external event received more than once is applied once.
+  - id: DOD-SAGA-08
+    requirement: >-
+      A mission whose process is killed before dispatch continues after restart from its last
+      committed point and is dispatched once.
+  - id: DOD-SAGA-09
+    requirement: >-
+      A mission waiting for an external event when its process is killed completes after restart
+      when the event is delivered.
+  - id: DOD-SAGA-10
+    requirement: >-
+      A restart repeats no committed effect: no second reservation, no second event with a
+      different eventId for a transition already emitted, no command with a new key.
+  - id: DOD-REC-01
+    requirement: >-
+      A service-work record stays readable after it is closed and after its drone is
+      decommissioned.
+  - id: DOD-EVT-01
+    requirement: >-
+      When an event is delivered, the state it reports is already readable through the API.
+  - id: DOD-EVT-02
+    requirement: >-
+      A rejected or rolled-back change emits no event.
+  - id: DOD-EVT-03
+    requirement: >-
+      Every event carries the whole envelope: eventId, type, tenant, correlation identifier,
+      entity, stateVersion and time.
+  - id: DOD-EVT-04
+    requirement: >-
+      The state an event carries is the entity's state after the change it reports.
+  - id: DOD-EVT-05
+    requirement: >-
+      Every transition of the event list emits its event, one for each entity the state change
+      touches, with one correlation identifier.
+  - id: DOD-EVT-06
+    requirement: >-
+      No event outside the list is emitted, and a frame that changes only position or battery
+      level emits none.
+  - id: DOD-EVT-07
+    requirement: >-
+      An event caused by a restriction names it as the cause and carries a correlation
+      identifier generated for its tenant, never the administrator's.
+  - id: DOD-EVT-08
+    requirement: >-
+      An event caused by a request carries the correlation identifier of that request.
+  - id: DOD-EVT-09
+    requirement: >-
+      Repeating an action with the same idempotency key returns the first result and causes no
+      second state change or event.
+  - id: DOD-EVT-10
+    requirement: >-
+      A mutating action without an idempotency key is rejected as invalid.
+  - id: DOD-EVT-11
+    requirement: >-
+      An idempotency key reused for a different action or payload is rejected and changes no
+      state.
+  - id: DOD-EVT-12
+    requirement: >-
+      An idempotency key is honoured after a restart of the process.
+  - id: DOD-EVT-13
+    requirement: >-
+      Every attempt at one outbound command or charge-service request carries the same
+      idempotency key.
+  - id: DOD-EVT-14
+    requirement: >-
+      An unacknowledged outbound call is attempted again, with attempts no more than
+      outbound_retry_delta_s apart, until it is acknowledged.
+  - id: DOD-EVT-15
+    requirement: >-
+      An outbound call is made only after the state change that causes it is readable through
+      the API.
+  - id: DOD-EVT-16
+    requirement: >-
+      Every delivery of one event carries the same eventId, and no transition is reported by two
+      eventIds.
+  - id: DOD-EVT-17
+    requirement: >-
+      What follows from an action without a window of its own is observable within
+      follow_up_delta_s of the response.
+  - id: DOD-OAS-01
+    requirement: >-
+      Every operation the system describes at /openapi.json answers.
+  - id: DOD-OAS-02
+    requirement: >-
+      Every operation of expected-api.yaml is described at /openapi.json and answers.
+  - id: DOD-OAS-03
+    requirement: >-
+      Every answer conforms to the schema that expected-api.yaml gives it.
+  - id: DOD-OPS-01
+    requirement: >-
+      The system starts on an empty store, serves on FLEET_HTTP_PORT and verifies tokens with
+      FLEET_TOKEN_PUBLIC_KEY.
+  - id: DOD-OPS-02
+    requirement: >-
+      Everything committed before a restart of the process is readable after it.
+  - id: DOD-UI-01
+    requirement: >-
+      Signing in at /ui/ with a valid token of an operator or a dispatcher opens the Drones
+      view.
+  - id: DOD-UI-02
+    requirement: >-
+      Signing in with a token that is invalid, or whose role is neither operator nor dispatcher,
+      shows an alert and no fleet data.
+  - id: DOD-UI-03
+    requirement: >-
+      The links Drones, Missions, Incidents and Charging each open a table of that name, with
+      the named column headers.
+  - id: DOD-UI-04
+    requirement: >-
+      The Drones table shows, for each drone, the values the API reads for it.
+  - id: DOD-UI-05
+    requirement: >-
+      The Missions table shows, for each mission, the values the API reads for it.
+  - id: DOD-UI-06
+    requirement: >-
+      The Incidents table shows, for each incident, the values the API reads for it.
+  - id: DOD-UI-07
+    requirement: >-
+      The Charging table shows, for each charging request, the values the API reads for it.
+  - id: DOD-UI-08
+    requirement: >-
+      Choosing a state in a view's filter shows exactly the records in that state, and All shows
+      every one.
+  - id: DOD-UI-09
+    requirement: >-
+      A table shows the first ui_list_rows matching records by identifier, and Matching records
+      states how many match.
+  - id: DOD-UI-10
+    requirement: >-
+      The link of a drone opens its Details table with the values the API reads for it.
+  - id: DOD-UI-11
+    requirement: >-
+      The link of a mission opens its Details table with the values the API reads for it.
+  - id: DOD-UI-12
+    requirement: >-
+      A dispatcher takes over and releases a drone with the buttons of its details.
+  - id: DOD-UI-13
+    requirement: >-
+      An operator requests charging for a drone with the button of its details.
+  - id: DOD-UI-14
+    requirement: >-
+      A dispatcher approves a mission with the button of its details.
+  - id: DOD-UI-15
+    requirement: >-
+      A dispatcher aborts a mission with the button of its details.
+  - id: DOD-UI-16
+    requirement: >-
+      A button is shown only to a role that the API permits the action.
+  - id: DOD-UI-17
+    requirement: >-
+      When the system rejects an action, an alert shows the error code and the view shows the
+      unchanged state.
+  - id: DOD-UI-18
+    requirement: >-
+      A row of a table shows a change of its record within ui_refresh_delta_s, with no reload
+      and no action of the user.
+  - id: DOD-UI-19
+    requirement: >-
+      A Details table shows a change of its record within ui_refresh_delta_s, with no reload and
+      no action of the user.
+  - id: DOD-UI-20
+    requirement: >-
+      A record that enters or leaves the chosen state appears in or disappears from the filtered
+      table within ui_refresh_delta_s.

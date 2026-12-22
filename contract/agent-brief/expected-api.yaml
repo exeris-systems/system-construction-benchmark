@@ -1,0 +1,2985 @@
+openapi: 3.0.3
+info:
+  title: Autonomous Drone Fleet Manager
+  version: 0.1.0
+  description: |-
+    What the system exposes (decision register D-14). Behaviour is in system-requirements.yaml and
+    names are those of domain-model.yaml; this file fixes the endpoints, the payloads and the
+    answers.
+
+    Every operation carries three extensions. `x-roles` lists the roles that may call it; any other
+    role is answered forbidden (SR-TEN-02). `x-requirements` lists the requirements that govern it.
+    `x-action` names the action of domain-model.yaml it performs; an operation without one is a
+    plain read.
+
+    Identity. Every request but the one for /openapi.json carries a bearer token, a JWT signed with RS256 by a key the system
+    holds only the public half of (D-23). Its claims are `sub`, the caller; `role`, one of operator,
+    dispatcher, platform_administrator and external_actor; `tenant`, the caller's tenant, absent for
+    the platform administrator; and `exp`. A token that is missing, expired, not verifiable, or
+    lacks a claim its role needs is answered unauthenticated.
+
+    Order of checks. A request is judged in this order and answered with the first failure:
+    unauthenticated (401); a resource in the path that is not in the caller's tenant, not_found
+    (404); a role that may not perform the action, forbidden (403); an invalid header, parameter or
+    body, validation_error (400); an Idempotency-Key already used for a different request,
+    idempotency_key_reused (409); a state that does not allow the action, domain_state_violation
+    (409). An identifier in a body or a query parameter that names no resource the caller may see is
+    a validation_error naming that field (SR-TEN-01, SR-VAL-01).
+
+    Idempotency. Every action that changes state carries an Idempotency-Key. A request repeated with
+    the same key by the same caller is answered as the first was, status and body, and changes
+    nothing; the same key with a different method, path or body is rejected. Keys are kept without
+    expiry and across a restart (SR-X-03).
+
+    Timing. A response reports the state the action itself committed. What the requirements attach
+    to the action without a window of their own is observable within follow_up_delta_s (SR-X-06).
+
+    Lists. `page` counts from 1. A list is ordered by its `sort` key, then by id, and pages through
+    unchanged data return every matching record exactly once (SR-QRY-01).
+
+    Absent values are omitted, never null. Timestamps are UTC in RFC 3339.
+security:
+- bearerToken: []
+paths:
+  /openapi.json:
+    get:
+      operationId: getApiDescription
+      summary: Read the system's description of its own API, in OpenAPI 3.
+      description: Needs no token and is answered whatever token is sent.
+      security: []
+      x-roles:
+      - operator
+      - dispatcher
+      - platform_administrator
+      - external_actor
+      x-requirements:
+      - SR-API-01
+      responses:
+        '200':
+          description: The description, as a JSON document.
+          content:
+            application/json:
+              schema:
+                type: object
+  /drones:
+    post:
+      operationId: registerDrone
+      summary: Register a drone.
+      x-roles:
+      - operator
+      x-requirements:
+      - SR-REG-01
+      x-action: registerDrone
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/CorrelationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DroneInput'
+      responses:
+        '201':
+          description: The resource as it is when the response is produced.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Drone'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+    get:
+      operationId: listDrones
+      summary: List the tenant's drones.
+      x-roles:
+      - operator
+      - dispatcher
+      x-requirements:
+      - SR-QRY-01
+      parameters:
+      - name: operationalState
+        in: query
+        required: false
+        schema:
+          $ref: '#/components/schemas/OperationalState'
+      - name: connectivity
+        in: query
+        required: false
+        schema:
+          $ref: '#/components/schemas/Connectivity'
+      - name: sort
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - id
+          - model
+          - batteryPct
+          default: id
+        description: Records equal on the key are ordered by id.
+      - $ref: '#/components/parameters/Order'
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/Size'
+      responses:
+        '200':
+          description: A page of the matching records.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Drone'
+                  page:
+                    type: integer
+                    minimum: 1
+                  size:
+                    type: integer
+                    minimum: 1
+                    maximum: 100
+                  totalItems:
+                    type: integer
+                    minimum: 0
+                required:
+                - items
+                - page
+                - size
+                - totalItems
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /drones/{droneId}:
+    get:
+      operationId: getDrone
+      summary: Read a drone.
+      x-roles:
+      - operator
+      - dispatcher
+      x-requirements:
+      - SR-REG-01
+      parameters:
+      - name: droneId
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: The resource as it is when the response is produced.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Drone'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      operationId: updateDrone
+      summary: Replace a drone's registered data.
+      x-roles:
+      - operator
+      x-requirements:
+      - SR-REG-01
+      x-action: updateDrone
+      parameters:
+      - name: droneId
+        in: path
+        required: true
+        schema:
+          type: string
+      - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/CorrelationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DroneInput'
+      responses:
+        '200':
+          description: The resource as it is when the response is produced.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Drone'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /drones/{droneId}/decommission:
+    post:
+      operationId: decommissionDrone
+      summary: Decommission a drone.
+      x-roles:
+      - operator
+      x-requirements:
+      - SR-REG-01
+      - SR-INV-03
+      x-action: decommissionDrone
+      parameters:
+      - name: droneId
+        in: path
+        required: true
+        schema:
+          type: string
+      - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/CorrelationId'
+      responses:
+        '200':
+          description: The resource as it is when the response is produced.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Drone'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /drones/{droneId}/telemetry:
+    get:
+      operationId: listTelemetry
+      summary: Read a drone's telemetry history, in the order the frames were received.
+      x-roles:
+      - operator
+      - dispatcher
+      x-requirements:
+      - SR-TEL-01
+      parameters:
+      - name: droneId
+        in: path
+        required: true
+        schema:
+          type: string
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/Size'
+      responses:
+        '200':
+          description: A page of the matching records.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/TelemetryFrame'
+                  page:
+                    type: integer
+                    minimum: 1
+                  size:
+                    type: integer
+                    minimum: 1
+                    maximum: 100
+                  totalItems:
+                    type: integer
+                    minimum: 0
+                required:
+                - items
+                - page
+                - size
+                - totalItems
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /drones/{droneId}/charge-requests:
+    post:
+      operationId: requestCharging
+      summary: Request charging for a drone.
+      x-roles:
+      - operator
+      x-requirements:
+      - SR-CHARGE-01
+      - SR-CHARGE-02
+      x-action: requestCharging
+      description: Returns the drone's open request when it has one that is deferred, waiting or pad_reserved.
+      parameters:
+      - name: droneId
+        in: path
+        required: true
+        schema:
+          type: string
+      - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/CorrelationId'
+      responses:
+        '200':
+          description: The resource as it is when the response is produced.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChargeRequest'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /drones/{droneId}/take-over:
+    post:
+      operationId: takeOverDrone
+      summary: Take over a drone.
+      x-roles:
+      - dispatcher
+      x-requirements:
+      - SR-OVR-01
+      x-action: takeOverDrone
+      parameters:
+      - name: droneId
+        in: path
+        required: true
+        schema:
+          type: string
+      - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/CorrelationId'
+      responses:
+        '200':
+          description: The resource as it is when the response is produced.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Drone'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /drones/{droneId}/release:
+    post:
+      operationId: releaseDrone
+      summary: Release a drone that is taken over.
+      x-roles:
+      - dispatcher
+      x-requirements:
+      - SR-OVR-01
+      x-action: releaseDrone
+      parameters:
+      - name: droneId
+        in: path
+        required: true
+        schema:
+          type: string
+      - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/CorrelationId'
+      responses:
+        '200':
+          description: The resource as it is when the response is produced.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Drone'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /drones/{droneId}/service-work:
+    post:
+      operationId: openServiceWork
+      summary: Open service work for a drone.
+      x-roles:
+      - operator
+      x-requirements:
+      - SR-INV-05
+      - SR-REC-01
+      x-action: openServiceWork
+      parameters:
+      - name: droneId
+        in: path
+        required: true
+        schema:
+          type: string
+      - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/CorrelationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ServiceWorkInput'
+      responses:
+        '201':
+          description: The resource as it is when the response is produced.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServiceWork'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /pads:
+    post:
+      operationId: registerPad
+      summary: Register a charging pad.
+      x-roles:
+      - operator
+      x-requirements:
+      - SR-REG-01
+      x-action: registerPad
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/CorrelationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChargingPadInput'
+      responses:
+        '201':
+          description: The resource as it is when the response is produced.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChargingPad'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+    get:
+      operationId: listPads
+      summary: List the tenant's charging pads, ordered by id.
+      x-roles:
+      - operator
+      - dispatcher
+      x-requirements:
+      - SR-REG-01
+      parameters:
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/Size'
+      responses:
+        '200':
+          description: A page of the matching records.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ChargingPad'
+                  page:
+                    type: integer
+                    minimum: 1
+                  size:
+                    type: integer
+                    minimum: 1
+                    maximum: 100
+                  totalItems:
+                    type: integer
+                    minimum: 0
+                required:
+                - items
+                - page
+                - size
+                - totalItems
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /pads/{padId}:
+    get:
+      operationId: getPad
+      summary: Read a charging pad.
+      x-roles:
+      - operator
+      - dispatcher
+      x-requirements:
+      - SR-REG-01
+      parameters:
+      - name: padId
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: The resource as it is when the response is produced.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChargingPad'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      operationId: updatePad
+      summary: Replace a charging pad's registered data.
+      x-roles:
+      - operator
+      x-requirements:
+      - SR-REG-01
+      x-action: updatePad
+      parameters:
+      - name: padId
+        in: path
+        required: true
+        schema:
+          type: string
+      - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/CorrelationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChargingPadInput'
+      responses:
+        '200':
+          description: The resource as it is when the response is produced.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChargingPad'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /pads/{padId}/decommission:
+    post:
+      operationId: decommissionPad
+      summary: Decommission a charging pad.
+      x-roles:
+      - operator
+      x-requirements:
+      - SR-REG-01
+      x-action: decommissionPad
+      parameters:
+      - name: padId
+        in: path
+        required: true
+        schema:
+          type: string
+      - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/CorrelationId'
+      responses:
+        '200':
+          description: The resource as it is when the response is produced.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChargingPad'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /charge-requests:
+    get:
+      operationId: listChargeRequests
+      summary: List the tenant's charging requests, ordered by id.
+      x-roles:
+      - operator
+      - dispatcher
+      x-requirements:
+      - SR-CHARGE-01
+      parameters:
+      - name: drone
+        in: query
+        required: false
+        schema:
+          type: string
+        description: Drone id.
+      - name: status
+        in: query
+        required: false
+        schema:
+          $ref: '#/components/schemas/ChargeRequestStatus'
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/Size'
+      responses:
+        '200':
+          description: A page of the matching records.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ChargeRequest'
+                  page:
+                    type: integer
+                    minimum: 1
+                  size:
+                    type: integer
+                    minimum: 1
+                    maximum: 100
+                  totalItems:
+                    type: integer
+                    minimum: 0
+                required:
+                - items
+                - page
+                - size
+                - totalItems
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /charge-requests/{chargeRequestId}:
+    get:
+      operationId: getChargeRequest
+      summary: Read a charging request.
+      x-roles:
+      - operator
+      - dispatcher
+      x-requirements:
+      - SR-CHARGE-01
+      parameters:
+      - name: chargeRequestId
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: The resource as it is when the response is produced.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChargeRequest'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /charge-requests/{chargeRequestId}/end-early:
+    post:
+      operationId: endChargingEarly
+      summary: End charging early.
+      x-roles:
+      - operator
+      x-requirements:
+      - SR-CHARGE-04
+      x-action: endChargingEarly
+      parameters:
+      - name: chargeRequestId
+        in: path
+        required: true
+        schema:
+          type: string
+      - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/CorrelationId'
+      responses:
+        '200':
+          description: The resource as it is when the response is produced.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChargeRequest'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /service-work:
+    get:
+      operationId: listServiceWork
+      summary: List the tenant's service work, ordered by id.
+      x-roles:
+      - operator
+      - dispatcher
+      x-requirements:
+      - SR-REC-01
+      parameters:
+      - name: drone
+        in: query
+        required: false
+        schema:
+          type: string
+        description: Drone id.
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - open
+          - closed
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/Size'
+      responses:
+        '200':
+          description: A page of the matching records.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ServiceWork'
+                  page:
+                    type: integer
+                    minimum: 1
+                  size:
+                    type: integer
+                    minimum: 1
+                    maximum: 100
+                  totalItems:
+                    type: integer
+                    minimum: 0
+                required:
+                - items
+                - page
+                - size
+                - totalItems
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /service-work/{serviceWorkId}:
+    get:
+      operationId: getServiceWork
+      summary: Read a service-work record.
+      x-roles:
+      - operator
+      - dispatcher
+      x-requirements:
+      - SR-REC-01
+      parameters:
+      - name: serviceWorkId
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: The resource as it is when the response is produced.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServiceWork'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /service-work/{serviceWorkId}/close:
+    post:
+      operationId: closeServiceWork
+      summary: Close service work.
+      x-roles:
+      - operator
+      x-requirements:
+      - SR-INV-05
+      - SR-REC-01
+      x-action: closeServiceWork
+      parameters:
+      - name: serviceWorkId
+        in: path
+        required: true
+        schema:
+          type: string
+      - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/CorrelationId'
+      responses:
+        '200':
+          description: The resource as it is when the response is produced.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServiceWork'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /missions:
+    post:
+      operationId: createMission
+      summary: Create a mission.
+      x-roles:
+      - dispatcher
+      x-requirements:
+      - SR-MIS-01
+      x-action: createMission
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/CorrelationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MissionInput'
+      responses:
+        '201':
+          description: The resource as it is when the response is produced.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mission'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+    get:
+      operationId: listMissions
+      summary: List the tenant's missions.
+      x-roles:
+      - operator
+      - dispatcher
+      x-requirements:
+      - SR-QRY-01
+      parameters:
+      - name: status
+        in: query
+        required: false
+        schema:
+          $ref: '#/components/schemas/MissionStatus'
+      - name: drone
+        in: query
+        required: false
+        schema:
+          type: string
+        description: Drone id.
+      - name: sort
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - id
+          - status
+          - type
+          default: id
+        description: Records equal on the key are ordered by id.
+      - $ref: '#/components/parameters/Order'
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/Size'
+      responses:
+        '200':
+          description: A page of the matching records.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Mission'
+                  page:
+                    type: integer
+                    minimum: 1
+                  size:
+                    type: integer
+                    minimum: 1
+                    maximum: 100
+                  totalItems:
+                    type: integer
+                    minimum: 0
+                required:
+                - items
+                - page
+                - size
+                - totalItems
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /missions/{missionId}:
+    get:
+      operationId: getMission
+      summary: Read a mission.
+      x-roles:
+      - operator
+      - dispatcher
+      x-requirements:
+      - SR-MIS-01
+      parameters:
+      - name: missionId
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: The resource as it is when the response is produced.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mission'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /missions/{missionId}/approve:
+    post:
+      operationId: approveMission
+      summary: Approve a mission.
+      x-roles:
+      - dispatcher
+      x-requirements:
+      - SR-MIS-01
+      - SR-ROUTE-01
+      - SR-ROUTE-03a
+      x-action: approveMission
+      parameters:
+      - name: missionId
+        in: path
+        required: true
+        schema:
+          type: string
+      - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/CorrelationId'
+      responses:
+        '200':
+          description: The resource as it is when the response is produced.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mission'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /missions/{missionId}/abort:
+    post:
+      operationId: abortMission
+      summary: Abort a mission.
+      x-roles:
+      - dispatcher
+      x-requirements:
+      - SR-MIS-01
+      - SR-MIS-02
+      x-action: abortMission
+      parameters:
+      - name: missionId
+        in: path
+        required: true
+        schema:
+          type: string
+      - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/CorrelationId'
+      responses:
+        '200':
+          description: The resource as it is when the response is produced.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mission'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /missions/{missionId}/slot-reservations:
+    get:
+      operationId: listSlotReservations
+      summary: Read the slots a mission holds.
+      x-roles:
+      - operator
+      - dispatcher
+      x-requirements:
+      - SR-SAGA-01
+      - SR-SAGA-02
+      parameters:
+      - name: missionId
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: The resource as it is when the response is produced.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SlotReservation'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /candidate-drones:
+    get:
+      operationId: findCandidateDrones
+      summary: Find the drones that can take a mission from an origin.
+      x-roles:
+      - dispatcher
+      x-requirements:
+      - SR-ROUTE-02
+      x-action: findCandidateDrones
+      description: Ordered by drone id.
+      parameters:
+      - name: origin
+        in: query
+        required: true
+        schema:
+          type: string
+        description: Location id.
+      - name: maxHops
+        in: query
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 8
+        description: The hop limit N; its upper bound is route_max_hops_limit.
+      - name: type
+        in: query
+        required: true
+        schema:
+          type: string
+          enum:
+          - delivery
+          - inspection
+      - name: payloadKg
+        in: query
+        required: false
+        schema:
+          type: number
+          minimum: 0
+        description: Delivery only.
+      - name: requiredSensorPackages
+        in: query
+        required: false
+        schema:
+          type: array
+          items:
+            $ref: '#/components/schemas/SensorPackage'
+        description: Inspection only; repeated parameter.
+      responses:
+        '200':
+          description: The resource as it is when the response is produced.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CandidateDrone'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /incidents:
+    get:
+      operationId: listIncidents
+      summary: List the tenant's incidents.
+      x-roles:
+      - operator
+      - dispatcher
+      x-requirements:
+      - SR-QRY-01
+      parameters:
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - open
+          - closed
+      - name: kind
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - connectivity_lost
+          - critical_battery
+      - name: drone
+        in: query
+        required: false
+        schema:
+          type: string
+        description: Drone id.
+      - name: sort
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - id
+          - openedAt
+          - kind
+          default: id
+        description: Records equal on the key are ordered by id.
+      - $ref: '#/components/parameters/Order'
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/Size'
+      responses:
+        '200':
+          description: A page of the matching records.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Incident'
+                  page:
+                    type: integer
+                    minimum: 1
+                  size:
+                    type: integer
+                    minimum: 1
+                    maximum: 100
+                  totalItems:
+                    type: integer
+                    minimum: 0
+                required:
+                - items
+                - page
+                - size
+                - totalItems
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /incidents/{incidentId}:
+    get:
+      operationId: getIncident
+      summary: Read an incident.
+      x-roles:
+      - operator
+      - dispatcher
+      x-requirements:
+      - SR-TEL-03b
+      - SR-TEL-04b
+      parameters:
+      - name: incidentId
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: The resource as it is when the response is produced.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Incident'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /locations:
+    post:
+      operationId: createLocation
+      summary: Create a location.
+      x-roles:
+      - platform_administrator
+      x-requirements:
+      - SR-TEN-02
+      - SR-AIR-01
+      x-action: createLocation
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/CorrelationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LocationInput'
+      responses:
+        '201':
+          description: The resource as it is when the response is produced.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Location'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+    get:
+      operationId: listLocations
+      summary: List locations, ordered by id.
+      x-roles:
+      - operator
+      - dispatcher
+      - platform_administrator
+      x-requirements:
+      - SR-TEN-02
+      parameters:
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/Size'
+      responses:
+        '200':
+          description: A page of the matching records.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Location'
+                  page:
+                    type: integer
+                    minimum: 1
+                  size:
+                    type: integer
+                    minimum: 1
+                    maximum: 100
+                  totalItems:
+                    type: integer
+                    minimum: 0
+                required:
+                - items
+                - page
+                - size
+                - totalItems
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /locations/{locationId}:
+    get:
+      operationId: getLocation
+      summary: Read a location.
+      x-roles:
+      - operator
+      - dispatcher
+      - platform_administrator
+      x-requirements:
+      - SR-TEN-02
+      parameters:
+      - name: locationId
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: The resource as it is when the response is produced.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Location'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /corridors:
+    post:
+      operationId: createCorridor
+      summary: Create a corridor.
+      x-roles:
+      - platform_administrator
+      x-requirements:
+      - SR-TEN-02
+      - SR-AIR-01
+      x-action: createCorridor
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/CorrelationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CorridorInput'
+      responses:
+        '201':
+          description: The resource as it is when the response is produced.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Corridor'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+    get:
+      operationId: listCorridors
+      summary: List corridors, ordered by id.
+      x-roles:
+      - operator
+      - dispatcher
+      - platform_administrator
+      x-requirements:
+      - SR-TEN-02
+      parameters:
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/Size'
+      responses:
+        '200':
+          description: A page of the matching records.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Corridor'
+                  page:
+                    type: integer
+                    minimum: 1
+                  size:
+                    type: integer
+                    minimum: 1
+                    maximum: 100
+                  totalItems:
+                    type: integer
+                    minimum: 0
+                required:
+                - items
+                - page
+                - size
+                - totalItems
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /corridors/{corridorId}:
+    get:
+      operationId: getCorridor
+      summary: Read a corridor.
+      x-roles:
+      - operator
+      - dispatcher
+      - platform_administrator
+      x-requirements:
+      - SR-TEN-02
+      parameters:
+      - name: corridorId
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: The resource as it is when the response is produced.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Corridor'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /zones:
+    post:
+      operationId: createZone
+      summary: Create a zone.
+      x-roles:
+      - platform_administrator
+      x-requirements:
+      - SR-TEN-02
+      - SR-AIR-01
+      x-action: createZone
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/CorrelationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ZoneInput'
+      responses:
+        '201':
+          description: The resource as it is when the response is produced.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Zone'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+    get:
+      operationId: listZones
+      summary: List zones, ordered by id.
+      x-roles:
+      - operator
+      - dispatcher
+      - platform_administrator
+      x-requirements:
+      - SR-TEN-02
+      parameters:
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/Size'
+      responses:
+        '200':
+          description: A page of the matching records.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Zone'
+                  page:
+                    type: integer
+                    minimum: 1
+                  size:
+                    type: integer
+                    minimum: 1
+                    maximum: 100
+                  totalItems:
+                    type: integer
+                    minimum: 0
+                required:
+                - items
+                - page
+                - size
+                - totalItems
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /zones/{zoneId}:
+    get:
+      operationId: getZone
+      summary: Read a zone.
+      x-roles:
+      - operator
+      - dispatcher
+      - platform_administrator
+      x-requirements:
+      - SR-TEN-02
+      parameters:
+      - name: zoneId
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: The resource as it is when the response is produced.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Zone'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /restrictions:
+    post:
+      operationId: createRestriction
+      summary: Create a restriction with its first version.
+      x-roles:
+      - platform_administrator
+      x-requirements:
+      - SR-AIR-01
+      - SR-ROUTE-03b
+      x-action: createRestriction
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/CorrelationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RestrictionVersionInput'
+      responses:
+        '201':
+          description: The resource as it is when the response is produced.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RestrictionVersion'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+    get:
+      operationId: listRestrictions
+      summary: List restrictions, ordered by id.
+      x-roles:
+      - operator
+      - dispatcher
+      - platform_administrator
+      x-requirements:
+      - SR-AIR-01
+      parameters:
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/Size'
+      responses:
+        '200':
+          description: A page of the matching records.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Restriction'
+                  page:
+                    type: integer
+                    minimum: 1
+                  size:
+                    type: integer
+                    minimum: 1
+                    maximum: 100
+                  totalItems:
+                    type: integer
+                    minimum: 0
+                required:
+                - items
+                - page
+                - size
+                - totalItems
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /restrictions/{restrictionId}:
+    get:
+      operationId: getRestriction
+      summary: Read a restriction.
+      x-roles:
+      - operator
+      - dispatcher
+      - platform_administrator
+      x-requirements:
+      - SR-AIR-01
+      parameters:
+      - name: restrictionId
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: The resource as it is when the response is produced.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Restriction'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /restrictions/{restrictionId}/versions:
+    post:
+      operationId: amendRestriction
+      summary: Add a version that supersedes the current one from its validity start.
+      x-roles:
+      - platform_administrator
+      x-requirements:
+      - SR-AIR-01
+      - SR-ROUTE-03b
+      x-action: amendRestriction
+      parameters:
+      - name: restrictionId
+        in: path
+        required: true
+        schema:
+          type: string
+      - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/CorrelationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RestrictionVersionInput'
+      responses:
+        '201':
+          description: The resource as it is when the response is produced.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RestrictionVersion'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+    get:
+      operationId: listRestrictionVersions
+      summary: List a restriction's versions, ordered by version.
+      x-roles:
+      - operator
+      - dispatcher
+      - platform_administrator
+      x-requirements:
+      - SR-AIR-01
+      parameters:
+      - name: restrictionId
+        in: path
+        required: true
+        schema:
+          type: string
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/Size'
+      responses:
+        '200':
+          description: A page of the matching records.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/RestrictionVersion'
+                  page:
+                    type: integer
+                    minimum: 1
+                  size:
+                    type: integer
+                    minimum: 1
+                    maximum: 100
+                  totalItems:
+                    type: integer
+                    minimum: 0
+                required:
+                - items
+                - page
+                - size
+                - totalItems
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /restrictions/{restrictionId}/versions/{version}:
+    get:
+      operationId: getRestrictionVersion
+      summary: Read one version of a restriction.
+      x-roles:
+      - operator
+      - dispatcher
+      - platform_administrator
+      x-requirements:
+      - SR-AIR-01
+      parameters:
+      - name: restrictionId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: version
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: The resource as it is when the response is produced.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RestrictionVersion'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /restrictions/{restrictionId}/versions/{version}/impact:
+    get:
+      operationId: readRestrictionImpact
+      summary: Read how many missions of each tenant a restriction version affected.
+      x-roles:
+      - platform_administrator
+      x-requirements:
+      - SR-TEN-03
+      x-action: readRestrictionImpact
+      parameters:
+      - name: restrictionId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: version
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: The resource as it is when the response is produced.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RestrictionImpact'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /telemetry:
+    post:
+      operationId: reportTelemetry
+      summary: Report one telemetry frame.
+      x-roles:
+      - external_actor
+      x-requirements:
+      - SR-TEL-01
+      - SR-TEL-02
+      x-action: reportTelemetry
+      description: 'Carries no Idempotency-Key: frames are deduplicated by (session, sequence). A frame
+        for a decommissioned drone is retained and answered not_current (SR-INV-03).'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TelemetryFrameInput'
+      responses:
+        '200':
+          description: The resource as it is when the response is produced.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TelemetryReceipt'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /external-events/readiness:
+    post:
+      operationId: reportReadiness
+      summary: Report that a mission's drone is ready.
+      x-roles:
+      - external_actor
+      x-requirements:
+      - SR-SAGA-03
+      - SR-X-03
+      x-action: reportReadiness
+      description: 'Carries no Idempotency-Key: the event is applied once per eventId. An event the mission
+        is not waiting for is rejected as domain_state_violation and is not applied; the sender may send
+        it again.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ExternalEventInput'
+      responses:
+        '200':
+          description: The resource as it is when the response is produced.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExternalEventReceipt'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /external-events/waypoint-reached:
+    post:
+      operationId: reportWaypointReached
+      summary: Report that a waypoint was reached.
+      x-roles:
+      - external_actor
+      x-requirements:
+      - SR-SAGA-03
+      - SR-X-03
+      x-action: reportWaypointReached
+      description: 'Carries no Idempotency-Key: the event is applied once per eventId. An event the mission
+        is not waiting for is rejected as domain_state_violation and is not applied; the sender may send
+        it again.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ExternalEventInput'
+      responses:
+        '200':
+          description: The resource as it is when the response is produced.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExternalEventReceipt'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /external-events/arrival:
+    post:
+      operationId: reportArrival
+      summary: Report arrival at the end location.
+      x-roles:
+      - external_actor
+      x-requirements:
+      - SR-SAGA-03
+      - SR-X-03
+      x-action: reportArrival
+      description: 'Carries no Idempotency-Key: the event is applied once per eventId. An event the mission
+        is not waiting for is rejected as domain_state_violation and is not applied; the sender may send
+        it again.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ExternalEventInput'
+      responses:
+        '200':
+          description: The resource as it is when the response is produced.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExternalEventReceipt'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+components:
+  securitySchemes:
+    bearerToken:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  parameters:
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 128
+      description: Required on every action that changes state (SR-X-03).
+    CorrelationId:
+      name: X-Correlation-Id
+      in: header
+      required: false
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 128
+      description: Carried by the events the request causes; generated by the system when absent (SR-X-02).
+    Page:
+      name: page
+      in: query
+      required: false
+      schema:
+        type: integer
+        minimum: 1
+        default: 1
+    Size:
+      name: size
+      in: query
+      required: false
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 20
+    Order:
+      name: order
+      in: query
+      required: false
+      schema:
+        type: string
+        enum:
+        - asc
+        - desc
+        default: asc
+  responses:
+    ValidationError:
+      description: 'validation_error: the request is invalid and changed no state.'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Unauthenticated:
+      description: 'unauthenticated: the token is missing, expired or not verifiable.'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Forbidden:
+      description: 'forbidden: the caller''s role does not permit the action.'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    NotFound:
+      description: 'not_found: no such resource in the caller''s tenant.'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Conflict:
+      description: domain_state_violation or idempotency_key_reused; no state changed.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+  schemas:
+    OperationalState:
+      type: string
+      enum:
+      - idle
+      - reserved
+      - in_mission
+      - returning
+      - charging
+      - decommissioned
+    Connectivity:
+      type: string
+      enum:
+      - online
+      - degraded
+      - lost
+    MissionStatus:
+      type: string
+      enum:
+      - pending_approval
+      - approved
+      - reserving
+      - rejected_unavailable_resources
+      - dispatched
+      - paused
+      - completed
+      - aborted
+    ChargeRequestStatus:
+      type: string
+      enum:
+      - deferred
+      - waiting
+      - pad_reserved
+      - charging
+      - completed
+      - cancelled
+    SensorPackage:
+      type: string
+      enum:
+      - camera
+      - thermal_camera
+      - laser_scanner
+    ConnectorType:
+      type: string
+      enum:
+      - type_a
+      - type_b
+      - type_c
+    ReturnReason:
+      type: string
+      enum:
+      - charging
+      - critical_battery
+      - mission_aborted
+    AbortReason:
+      type: string
+      enum:
+      - dispatcher
+      - critical_battery
+      - restriction
+      - pause_timeout
+    Position:
+      type: object
+      properties:
+        kind:
+          type: string
+          enum:
+          - docked
+          - at_location
+          - on_corridor
+        pad:
+          type: string
+          description: ChargingPad id; present when kind is docked.
+        location:
+          type: string
+          description: Location id; present when kind is docked or at_location.
+        corridor:
+          type: string
+          description: Corridor id; present when kind is on_corridor.
+      required:
+      - kind
+    Location:
+      type: object
+      properties:
+        id:
+          type: string
+          description: Opaque identifier assigned by the system.
+          readOnly: true
+        name:
+          type: string
+        takeOffSlots:
+          type: integer
+          minimum: 1
+        landingSlots:
+          type: integer
+          minimum: 1
+      required:
+      - id
+      - name
+      - takeOffSlots
+      - landingSlots
+    LocationInput:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+        takeOffSlots:
+          type: integer
+          minimum: 1
+        landingSlots:
+          type: integer
+          minimum: 1
+      required:
+      - name
+      - takeOffSlots
+      - landingSlots
+    Corridor:
+      type: object
+      properties:
+        id:
+          type: string
+          description: Opaque identifier assigned by the system.
+          readOnly: true
+        endpoints:
+          type: array
+          items:
+            type: string
+          minItems: 2
+          maxItems: 2
+          description: Two different Location ids.
+        lengthMetres:
+          type: number
+          exclusiveMinimum: true
+          minimum: 0
+      required:
+      - id
+      - endpoints
+      - lengthMetres
+    CorridorInput:
+      type: object
+      properties:
+        endpoints:
+          type: array
+          items:
+            type: string
+          minItems: 2
+          maxItems: 2
+          description: Two different Location ids.
+        lengthMetres:
+          type: number
+          exclusiveMinimum: true
+          minimum: 0
+      required:
+      - endpoints
+      - lengthMetres
+    Zone:
+      type: object
+      properties:
+        id:
+          type: string
+          description: Opaque identifier assigned by the system.
+          readOnly: true
+        name:
+          type: string
+        corridors:
+          type: array
+          items:
+            type: string
+          minItems: 1
+          description: Corridor ids.
+      required:
+      - id
+      - name
+      - corridors
+    ZoneInput:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+        corridors:
+          type: array
+          items:
+            type: string
+          minItems: 1
+          description: Corridor ids.
+      required:
+      - name
+      - corridors
+    Restriction:
+      type: object
+      properties:
+        id:
+          type: string
+          description: Opaque identifier assigned by the system.
+          readOnly: true
+        currentVersion:
+          type: integer
+          minimum: 1
+          readOnly: true
+      required:
+      - id
+      - currentVersion
+    RestrictionVersionInput:
+      type: object
+      properties:
+        kind:
+          type: string
+          enum:
+          - prohibition
+        validFrom:
+          type: string
+          format: date-time
+        validUntil:
+          type: string
+          format: date-time
+          description: Absent means until further notice. Later than validFrom.
+        zones:
+          type: array
+          items:
+            type: string
+          description: Zone ids.
+        corridors:
+          type: array
+          items:
+            type: string
+          description: Corridor ids.
+      required:
+      - kind
+      - validFrom
+      description: Names at least one zone or corridor (SR-AIR-01).
+    RestrictionVersion:
+      type: object
+      properties:
+        restriction:
+          type: string
+          readOnly: true
+        version:
+          type: integer
+          minimum: 1
+          readOnly: true
+        kind:
+          type: string
+          enum:
+          - prohibition
+        validFrom:
+          type: string
+          format: date-time
+        validUntil:
+          type: string
+          format: date-time
+          description: Absent means until further notice. Later than validFrom.
+        zones:
+          type: array
+          items:
+            type: string
+          description: Zone ids.
+        corridors:
+          type: array
+          items:
+            type: string
+          description: Corridor ids.
+      required:
+      - restriction
+      - version
+      - kind
+      - validFrom
+      - zones
+      - corridors
+    RestrictionImpact:
+      type: object
+      properties:
+        restriction:
+          type: string
+        version:
+          type: integer
+          minimum: 1
+        tenants:
+          type: array
+          items:
+            type: object
+            properties:
+              tenant:
+                type: string
+              affectedMissions:
+                type: integer
+                minimum: 0
+            required:
+            - tenant
+            - affectedMissions
+      required:
+      - restriction
+      - version
+      - tenants
+      description: Missions that lost their approval or were aborted because of this version (SR-TEN-03).
+    DroneInput:
+      type: object
+      properties:
+        model:
+          type: string
+          minLength: 1
+        payloadCapacityKg:
+          type: number
+          minimum: 0
+        rangeMetres:
+          type: number
+          exclusiveMinimum: true
+          minimum: 0
+        sensorPackages:
+          type: array
+          items:
+            $ref: '#/components/schemas/SensorPackage'
+          uniqueItems: true
+        connectorType:
+          $ref: '#/components/schemas/ConnectorType'
+        homeLocation:
+          type: string
+          description: Location id.
+      required:
+      - model
+      - payloadCapacityKg
+      - rangeMetres
+      - sensorPackages
+      - connectorType
+      - homeLocation
+    Drone:
+      type: object
+      properties:
+        id:
+          type: string
+          description: Opaque identifier assigned by the system.
+          readOnly: true
+        stateVersion:
+          type: integer
+          minimum: 1
+          readOnly: true
+        tenant:
+          type: string
+          readOnly: true
+        model:
+          type: string
+          minLength: 1
+        payloadCapacityKg:
+          type: number
+          minimum: 0
+        rangeMetres:
+          type: number
+          exclusiveMinimum: true
+          minimum: 0
+        sensorPackages:
+          type: array
+          items:
+            $ref: '#/components/schemas/SensorPackage'
+          uniqueItems: true
+        connectorType:
+          $ref: '#/components/schemas/ConnectorType'
+        homeLocation:
+          type: string
+          description: Location id.
+        operationalState:
+          allOf:
+          - $ref: '#/components/schemas/OperationalState'
+          readOnly: true
+        connectivity:
+          allOf:
+          - $ref: '#/components/schemas/Connectivity'
+          readOnly: true
+        position:
+          allOf:
+          - $ref: '#/components/schemas/Position'
+          description: Absent before the first current frame.
+        batteryPct:
+          type: integer
+          minimum: 0
+          maximum: 100
+          readOnly: true
+          description: Absent before the first current frame.
+        takenOver:
+          type: boolean
+          readOnly: true
+        takenOverBy:
+          type: string
+          readOnly: true
+          description: The dispatcher's subject; present while taken over.
+        currentMission:
+          type: string
+          readOnly: true
+          description: Mission id; present while reserved or in_mission.
+        returnReason:
+          allOf:
+          - $ref: '#/components/schemas/ReturnReason'
+          description: Present while returning.
+        returnTarget:
+          type: string
+          readOnly: true
+          description: Location id; present while returning.
+      required:
+      - id
+      - stateVersion
+      - tenant
+      - model
+      - payloadCapacityKg
+      - rangeMetres
+      - sensorPackages
+      - connectorType
+      - homeLocation
+      - operationalState
+      - connectivity
+      - takenOver
+    ChargingPadInput:
+      type: object
+      properties:
+        location:
+          type: string
+          description: Location id.
+        connectorType:
+          $ref: '#/components/schemas/ConnectorType'
+      required:
+      - location
+      - connectorType
+    ChargingPad:
+      type: object
+      properties:
+        id:
+          type: string
+          description: Opaque identifier assigned by the system.
+          readOnly: true
+        stateVersion:
+          type: integer
+          minimum: 1
+          readOnly: true
+        tenant:
+          type: string
+          readOnly: true
+        location:
+          type: string
+          description: Location id.
+        connectorType:
+          $ref: '#/components/schemas/ConnectorType'
+        decommissioned:
+          type: boolean
+          readOnly: true
+        assignedDrone:
+          type: string
+          readOnly: true
+          description: Drone id; present while a drone holds the pad.
+      required:
+      - id
+      - stateVersion
+      - tenant
+      - location
+      - connectorType
+      - decommissioned
+    ServiceWorkInput:
+      type: object
+      properties:
+        description:
+          type: string
+          minLength: 1
+      required:
+      - description
+    ServiceWork:
+      type: object
+      properties:
+        id:
+          type: string
+          description: Opaque identifier assigned by the system.
+          readOnly: true
+        stateVersion:
+          type: integer
+          minimum: 1
+          readOnly: true
+        drone:
+          type: string
+        description:
+          type: string
+        status:
+          type: string
+          enum:
+          - open
+          - closed
+        openedAt:
+          type: string
+          format: date-time
+        closedAt:
+          type: string
+          format: date-time
+          description: Present when closed.
+      required:
+      - id
+      - stateVersion
+      - drone
+      - description
+      - status
+      - openedAt
+    ChargeRequest:
+      type: object
+      properties:
+        id:
+          type: string
+          description: Opaque identifier assigned by the system.
+          readOnly: true
+        stateVersion:
+          type: integer
+          minimum: 1
+          readOnly: true
+        drone:
+          type: string
+        origin:
+          type: string
+          enum:
+          - operator
+          - low_battery
+          - critical_battery
+        priority:
+          type: string
+          enum:
+          - critical
+          - normal
+        status:
+          $ref: '#/components/schemas/ChargeRequestStatus'
+        pad:
+          type: string
+          description: ChargingPad id; present once a pad is reserved.
+        acceptedAt:
+          type: string
+          format: date-time
+      required:
+      - id
+      - stateVersion
+      - drone
+      - origin
+      - priority
+      - status
+      - acceptedAt
+    MissionInput:
+      type: object
+      properties:
+        type:
+          type: string
+          enum:
+          - delivery
+          - inspection
+        drone:
+          type: string
+          description: Drone id.
+        origin:
+          type: string
+          description: Location id.
+        endLocation:
+          type: string
+          description: 'Location id: the destination for delivery, the origin for inspection.'
+        route:
+          type: array
+          items:
+            type: string
+          minItems: 1
+          description: Corridor ids in order, from the drone's location through the origin to the end
+            location.
+        waypoints:
+          type: array
+          items:
+            type: string
+          description: Location ids in order; inspection only.
+        payloadKg:
+          type: number
+          minimum: 0
+          description: Delivery only.
+        requiredSensorPackages:
+          type: array
+          items:
+            $ref: '#/components/schemas/SensorPackage'
+          uniqueItems: true
+          description: Inspection only.
+      required:
+      - type
+      - drone
+      - origin
+      - endLocation
+      - route
+    Mission:
+      type: object
+      properties:
+        id:
+          type: string
+          description: Opaque identifier assigned by the system.
+          readOnly: true
+        stateVersion:
+          type: integer
+          minimum: 1
+          readOnly: true
+        tenant:
+          type: string
+          readOnly: true
+        type:
+          type: string
+          enum:
+          - delivery
+          - inspection
+        drone:
+          type: string
+          description: Drone id.
+        origin:
+          type: string
+          description: Location id.
+        endLocation:
+          type: string
+          description: 'Location id: the destination for delivery, the origin for inspection.'
+        route:
+          type: array
+          items:
+            type: string
+          minItems: 1
+          description: Corridor ids in order, from the drone's location through the origin to the end
+            location.
+        waypoints:
+          type: array
+          items:
+            type: string
+          description: Location ids in order; inspection only.
+        payloadKg:
+          type: number
+          minimum: 0
+          description: Delivery only.
+        requiredSensorPackages:
+          type: array
+          items:
+            $ref: '#/components/schemas/SensorPackage'
+          uniqueItems: true
+          description: Inspection only.
+        status:
+          $ref: '#/components/schemas/MissionStatus'
+        approvedBy:
+          type: string
+          description: The dispatcher's subject; present while approved or later.
+        nextWaypoint:
+          type: integer
+          minimum: 0
+          description: Index into waypoints; inspection only, while dispatched or paused.
+        rejectionResource:
+          type: string
+          description: The contested resource or reason of SR-SAGA-01 and SR-SAGA-02; present when rejected_unavailable_resources.
+        abortReason:
+          allOf:
+          - $ref: '#/components/schemas/AbortReason'
+          description: Present when aborted.
+      required:
+      - id
+      - stateVersion
+      - tenant
+      - type
+      - drone
+      - origin
+      - endLocation
+      - route
+      - status
+    SlotReservation:
+      type: object
+      properties:
+        mission:
+          type: string
+        location:
+          type: string
+        kind:
+          type: string
+          enum:
+          - take_off
+          - landing
+      required:
+      - mission
+      - location
+      - kind
+    TelemetryFrameInput:
+      type: object
+      properties:
+        drone:
+          type: string
+          description: Drone id.
+        session:
+          type: integer
+          minimum: 0
+        sequence:
+          type: integer
+          minimum: 0
+        deviceTimestamp:
+          type: string
+          format: date-time
+        position:
+          $ref: '#/components/schemas/Position'
+        batteryPct:
+          type: integer
+          minimum: 0
+          maximum: 100
+      required:
+      - drone
+      - session
+      - sequence
+      - deviceTimestamp
+      - position
+      - batteryPct
+    TelemetryFrame:
+      type: object
+      properties:
+        drone:
+          type: string
+          description: Drone id.
+        session:
+          type: integer
+          minimum: 0
+        sequence:
+          type: integer
+          minimum: 0
+        deviceTimestamp:
+          type: string
+          format: date-time
+        position:
+          $ref: '#/components/schemas/Position'
+        batteryPct:
+          type: integer
+          minimum: 0
+          maximum: 100
+        receivedAt:
+          type: string
+          format: date-time
+        current:
+          type: boolean
+          description: The frame advanced the (session, sequence) order.
+      required:
+      - drone
+      - session
+      - sequence
+      - deviceTimestamp
+      - position
+      - batteryPct
+      - receivedAt
+      - current
+    TelemetryReceipt:
+      type: object
+      properties:
+        outcome:
+          type: string
+          enum:
+          - current
+          - not_current
+          - duplicate
+          description: 'current: advanced the order and was processed. not_current: retained in history,
+            changed no state. duplicate: (session, sequence) already received.'
+      required:
+      - outcome
+    ExternalEventInput:
+      type: object
+      properties:
+        eventId:
+          type: string
+          minLength: 1
+          description: Assigned by the sender; the event is applied once per eventId.
+        mission:
+          type: string
+          description: Mission id.
+        waypoint:
+          type: integer
+          minimum: 0
+          description: 'Waypoint reached only: index into the mission''s waypoints.'
+      required:
+      - eventId
+      - mission
+    ExternalEventReceipt:
+      type: object
+      properties:
+        outcome:
+          type: string
+          enum:
+          - applied
+          - duplicate
+          description: 'duplicate: this eventId was applied before; nothing changed.'
+      required:
+      - outcome
+    Incident:
+      type: object
+      properties:
+        id:
+          type: string
+          description: Opaque identifier assigned by the system.
+          readOnly: true
+        stateVersion:
+          type: integer
+          minimum: 1
+          readOnly: true
+        tenant:
+          type: string
+          readOnly: true
+        drone:
+          type: string
+        kind:
+          type: string
+          enum:
+          - connectivity_lost
+          - critical_battery
+        severity:
+          type: string
+          enum:
+          - critical
+        status:
+          type: string
+          enum:
+          - open
+          - closed
+        openedAt:
+          type: string
+          format: date-time
+        closedAt:
+          type: string
+          format: date-time
+          description: Present when closed.
+      required:
+      - id
+      - stateVersion
+      - tenant
+      - drone
+      - kind
+      - severity
+      - status
+      - openedAt
+    CandidateDrone:
+      type: object
+      properties:
+        drone:
+          $ref: '#/components/schemas/Drone'
+        hops:
+          type: integer
+          minimum: 0
+        pathLengthMetres:
+          type: number
+          minimum: 0
+      required:
+      - drone
+      - hops
+      - pathLengthMetres
+      description: An eligible drone with the hop count and total length of its shortest path to the origin.
+    Error:
+      type: object
+      properties:
+        code:
+          type: string
+          enum:
+          - validation_error
+          - unauthenticated
+          - forbidden
+          - not_found
+          - domain_state_violation
+          - idempotency_key_reused
+        detail:
+          type: string
+          description: Free text for a person; no rule reads it.
+        fields:
+          type: array
+          items:
+            type: object
+            properties:
+              field:
+                type: string
+                description: JSON pointer into the request body, or the name of a header or query parameter.
+              reason:
+                type: string
+            required:
+            - field
+            - reason
+          description: 'Present with validation_error: one entry for each invalid field (SR-VAL-01).'
+      required:
+      - code
