@@ -161,10 +161,10 @@ def run(mode, contract):
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     mode = parser.add_mutually_exclusive_group()
-    mode.add_argument("--check", action="store_true")
-    mode.add_argument("--vocabulary", action="store_true")
-    args = parser.parse_args()
-    return run("check" if args.check else "vocabulary" if args.vocabulary else "write", CONTRACT)
+    mode.add_argument("--check", dest="mode", action="store_const", const="check")
+    mode.add_argument("--vocabulary", dest="mode", action="store_const", const="vocabulary")
+    parser.set_defaults(mode="write")
+    return run(parser.parse_args().mode, CONTRACT)
 
 
 if __name__ == "__main__":
