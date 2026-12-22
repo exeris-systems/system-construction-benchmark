@@ -57,6 +57,17 @@ class Render(unittest.TestCase):
         for name in brief.COPIED:
             self.assertEqual(self.files[name], (self.root / name).read_bytes())
 
+    def test_a_page_loses_its_frontmatter_and_nothing_else(self):
+        body = "# Profile\n\nThe drone flies.\n\n---\n\nA rule under a line.\n"
+        (self.root / "domain-profile.md").write_text(
+            "---\ntitle: Profile\nowning-repo: some-benchmark\n---\n\n" + body, encoding="utf-8")
+        self.assertEqual(brief.render(self.root)["domain-profile.md"], body.encode("utf-8"))
+
+    def test_a_frontmatter_block_that_never_closes_is_refused(self):
+        (self.root / "domain-profile.md").write_text("---\ntitle: Profile\n", encoding="utf-8")
+        with self.assertRaises(brief.BriefError):
+            brief.render(self.root)
+
     def test_a_gate_keeps_its_id_and_requirement_only(self):
         dod = yaml.safe_load(self.files["dod.yaml"])
         self.assertEqual(dod, {"gates": [{"id": "DOD-A-01", "requirement": "A drone is read back."}]})
@@ -135,10 +146,19 @@ class Directory(unittest.TestCase):
         (self.root / "expected-api.yaml").write_text("changed\n", encoding="utf-8")
         self.assertEqual(brief.run("check", self.root), 1)
 
-    def test_the_vocabulary_report_finds_words_of_the_instrument(self):
-        files = dict(self.files, **{"domain-profile.md": b"An arm may add one (D-17).\nThe drone flies.\n"})
-        self.assertEqual([(n, l, w) for n, l, w in brief.vocabulary(files) if n == "domain-profile.md"],
-                         [("domain-profile.md", 1, "arm"), ("domain-profile.md", 1, "D-17")])
+    def test_a_brief_that_names_the_instrument_is_refused_with_every_mention(self):
+        (self.root / "domain-profile.md").write_text(
+            "The drone flies.\nAn arm may add one (D-17).\n", encoding="utf-8")
+        with self.assertRaises(brief.BriefError) as refused:
+            brief.render(self.root)
+        self.assertIn("domain-profile.md:2: arm", str(refused.exception))
+        self.assertIn("domain-profile.md:2: D-17", str(refused.exception))
+        self.assertEqual(brief.run("check", self.root), 1)
+        self.assertEqual(brief.run("write", self.root), 1)
+
+    def test_words_of_the_domain_are_not_words_of_the_instrument(self):
+        text = b"The drone is armed with a sensor; the simulator replays frames; a gate passes.\n"
+        self.assertEqual(brief.vocabulary({"domain-profile.md": text}), [])
 
 
 if __name__ == "__main__":

@@ -21,7 +21,8 @@ agent and compares no arms (program plan §14).
 - The contract artifacts of program plan §3.1 exist, with every entity, field, action, endpoint and
   event named (D-14), and every gated requirement carrying `rationale`, `motivating_arm`,
   `reachable_without`, an oracle check and mutation IDs (§3.2, D-46).
-- The agent brief is rendered from `contract/`, never written by hand, and hashed (§3.11, D-09).
+- The agent brief is rendered from `contract/`, never written by hand, hashed, and free of the
+  instrument's vocabulary (§3.11, D-09, D-100).
 - The simulator and the event sink are versioned, and their control scenarios give the same result
   on both reference implementations (§13, D-17, D-18).
 - The oracle returns `PASS` on every in-scope gate of both reference implementations — Exeris and
@@ -47,7 +48,7 @@ agent and compares no arms (program plan §14).
 | `contract/failure-scenarios.yaml` | 14 scenarios, REC-1 to REC-3 among them |
 | `mutants/mutants.yaml` | the 138 defects the oracle must catch, with the gates that must fail on each |
 | `contract/anti-requirements.md` | user-visible and technical items, synchronised with brief §8 |
-| `contract/agent-brief/` | the projection an agent is shown, rendered by `harness/render_agent_brief.py`, with the hash of each file and of the brief |
+| `contract/agent-brief/` | the projection an agent is shown, rendered by `harness/render_agent_brief.py`, with the hash of each file and of the brief; it names nothing of the instrument (D-100) |
 
 Track S — requirements elicitation measured per model — runs in parallel and does not feed the
 contract (D-45, D-46). The cost of this order: every gate's rationale is the contract author's own,
@@ -55,27 +56,24 @@ not derived from independent user stories, and every report says so (D-46).
 
 ## Work, in dependency order
 
-1. **Take the instrument's vocabulary out of what an agent reads.** The files copied into the
-   brief name arms, the harness, Track S and decisions; `render_agent_brief.py --vocabulary` lists
-   every mention. The sources are reworded, and the listing then fails the check (D-99).
-2. **Build the simulator and the event sink.** Drones, charging service, and readiness, waypoint and
+1. **Build the simulator and the event sink.** Drones, charging service, and readiness, waypoint and
    arrival sources as one versioned component, with control scenarios whose result is
    arm-independent by construction (D-17). The sink deduplicates by `eventId` and queries the API on
    receipt, which makes publication before commit observable (D-18).
-3. **Build the oracle, gate group by gate group**, each check observing only at the process boundary
+2. **Build the oracle, gate group by gate group**, each check observing only at the process boundary
    and publishing the distribution behind an aggregate verdict (§4.1): registration, validation and
    query; tenancy and access; telemetry and connectivity; charging; missions, routing and airspace;
    durable execution and recovery; events and idempotency; user interface.
-4. **Write the mutation suite**: every mutant of `mutants/mutants.yaml` as a reproducible broken
+3. **Write the mutation suite**: every mutant of `mutants/mutants.yaml` as a reproducible broken
    build, with the checks that must fail on it (§4.5).
-5. **Build the two reference implementations** — Exeris and Spring vanilla — from the contract,
+4. **Build the two reference implementations** — Exeris and Spring vanilla — from the contract,
    agent-built if convenient; they are instrument, never shown to a scored run, and implement the
    construction contract only (D-15).
-6. **Calibrate.** Both references pass; every mutant is caught for its intended reason; repeated runs
+5. **Calibrate.** Both references pass; every mutant is caught for its intended reason; repeated runs
    are stable; the flakiness trials of D-05 and D-20 are recorded.
-7. **Declare coverage and arms**, run the neutrality audit under its published procedure, and open
+6. **Declare coverage and arms**, run the neutrality audit under its published procedure, and open
    the comment window (D-03).
-8. **Version the contract** (`CONTRACT_VERSION` 1.0.0) and hand over to Phase 2. The contract is
+7. **Version the contract** (`CONTRACT_VERSION` 1.0.0) and hand over to Phase 2. The contract is
    frozen with the preregistration in Phase 3 (§12.2).
 
 ## Out of scope

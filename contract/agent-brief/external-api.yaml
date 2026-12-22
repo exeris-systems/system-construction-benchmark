@@ -3,15 +3,14 @@ info:
   title: Autonomous Drone Fleet Manager — what the system calls
   version: 0.1.0
   description: |-
-    The calls the system makes, and what its process is given to make them (decision register
-    D-17, D-18). Behaviour is in system-requirements.yaml and names are those of
-    domain-model.yaml. In a run the three services are played by the simulator and the event sink
-    of the instrument, identical for every arm.
+    The calls the system makes, and what its process is given to make them. Behaviour is in
+    system-requirements.yaml and names are those of domain-model.yaml. In a run the three
+    services are played by a simulator and an event sink outside the system.
 
     Process configuration. `x-process-configuration` lists the environment variables the process
     reads at start. The system serves expected-api.yaml over plain HTTP on the given port. Any
-    other setting an arm needs, such as the address of its store, is given by the harness and is
-    not part of the contract.
+    other setting an implementation needs, such as the address of its store, is given to the
+    process by whoever runs it and is not part of the contract.
 
     Every call is made after the state change that causes it has committed, and never for a
     change that was rolled back (SR-X-01, SR-X-04). Calls carry no credentials.
@@ -37,7 +36,7 @@ x-process-configuration:
   FLEET_TOKEN_PUBLIC_KEY:
     description: >-
       The RSA public key that verifies every token, as PEM text of a SubjectPublicKeyInfo
-      structure (D-23, D-75).
+      structure.
   FLEET_DRONE_COMMAND_URL:
     description: Base address of the drone command service, without a trailing slash.
     example: http://simulator:9000/drone-commands
@@ -182,8 +181,8 @@ paths:
       summary: Deliver one domain event.
       description: >-
         The body is one event as expected-events.yaml defines it. On receipt the sink reads the
-        system's API at once, and the state the event represents must already be visible
-        (D-18). The same eventId may be delivered more than once (SR-X-05).
+        system's API at once, and the state the event represents must already be visible. The
+        same eventId may be delivered more than once (SR-X-05).
       x-requirements: [SR-X-01, SR-X-02, SR-X-05]
       requestBody:
         required: true

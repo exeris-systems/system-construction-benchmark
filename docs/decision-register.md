@@ -850,8 +850,16 @@ Impact: SR-UI-01 to SR-UI-04, new; `dod.yaml`.
 
 ### D-99 — What the render of the agent brief copies, keeps and leaves out
 
-The render copies the seven files that D-09 shows whole, byte for byte. A DOD item keeps its `id` and `requirement`, and a failure scenario its `id` and `behaviour`. A scenario that no gate checks, as REC-3, is a control of the harness and is left out. The render refuses a brief in which a visible file names an oracle check, a mutant or a field of instrument metadata; SR-ROUTE-02 carried `reachable_without`, which stays on its gates in `dod.yaml` only.
-
-The copied files still name arms, the harness, Track S and decisions. They are reworded in the sources as the next step of the Phase 1 plan, after which a mention fails the check.
+The render copies the seven files that D-09 shows whole, byte for byte; a page is copied without its frontmatter (D-100). A DOD item keeps its `id` and `requirement`, and a failure scenario its `id` and `behaviour`. A scenario that no gate checks, as REC-3, is a control of the harness and is left out. The render refuses a brief in which a visible file names an oracle check, a mutant or a field of instrument metadata; SR-ROUTE-02 carried `reachable_without`, which stays on its gates in `dod.yaml` only.
 
 Impact: `harness/render_agent_brief.py`; `contract/agent-brief/`; SR-ROUTE-02; Phase 1 plan.
+
+### D-100 — What an agent reads names nothing of the instrument
+
+No file of the agent brief names an arm, the harness, the oracle, a mutant, a persona, Track S, the campaign, the benchmark, the instrument, the program plan, this register or a decision number. The render refuses a brief that does and lists every mention. What the copied files said of the instrument stays where it is defined: decisions in this register, the reachability rule and the scoring rules in the program plan, the flakiness rule in `dod.yaml`, and the synchronisation of the anti-requirements with the brief in `trackS/brief-seeding.md`. The simulator and the event sink stay named, because the system calls them.
+
+A page, `domain-profile.md` or `anti-requirements.md`, is rendered without its frontmatter: the block describes the document to the repository and names the repository.
+
+`contract/anti-requirements.md` is also an input of the Track S judges, whose prompts carry its items word for word. Four items lost a decision number or a sentence about the harness, so both judges are calibrated again with mode `judge-control` before either judges another subject. A judgement already recorded keeps the hash of the file it read in its `run.json`.
+
+Impact: the seven copied files of `contract/`; `harness/render_agent_brief.py`; `contract/agent-brief/`; D-99; Track S judge calibration.

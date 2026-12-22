@@ -3,9 +3,8 @@ info:
   title: Autonomous Drone Fleet Manager
   version: 0.1.0
   description: |-
-    What the system exposes (decision register D-14). Behaviour is in system-requirements.yaml and
-    names are those of domain-model.yaml; this file fixes the endpoints, the payloads and the
-    answers.
+    What the system exposes. Behaviour is in system-requirements.yaml and names are those of
+    domain-model.yaml; this file fixes the endpoints, the payloads and the answers.
 
     Every operation carries three extensions. `x-roles` lists the roles that may call it; any other
     role is answered forbidden (SR-TEN-02). `x-requirements` lists the requirements that govern it.
@@ -13,7 +12,7 @@ info:
     plain read.
 
     Identity. Every request but the one for /openapi.json carries a bearer token, a JWT signed with RS256 by a key the system
-    holds only the public half of (D-23). Its claims are `sub`, the caller; `role`, one of operator,
+    holds only the public half of. Its claims are `sub`, the caller; `role`, one of operator,
     dispatcher, platform_administrator and external_actor; `tenant`, the caller's tenant, absent for
     the platform administrator; and `exp`. A token that is missing, expired, not verifiable, or
     lacks a claim its role needs is answered unauthenticated.

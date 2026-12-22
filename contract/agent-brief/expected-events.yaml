@@ -1,9 +1,8 @@
 contract_status: draft
 purpose: >
-  The events the system emits: their names, what each reports, and what each carries (decision
-  register D-14, D-18). Behaviour is in system-requirements.yaml, names are those of
-  domain-model.yaml, and delivery is in external-api.yaml. The list is closed: the system emits
-  these events and no others.
+  The events the system emits: their names, what each reports, and what each carries. Behaviour
+  is in system-requirements.yaml, names are those of domain-model.yaml, and delivery is in
+  external-api.yaml. The list is closed: the system emits these events and no others.
 
 rules:
   scope: >
