@@ -847,3 +847,11 @@ Impact: SR-UI-06, new; `dod.yaml`; mutant M-14.
 The interface is served by the process that serves the API, under `/ui/`, as the frontend process policy of `arms.yaml` requires. A check finds everything by accessible role and name, so the requirements fix the names of the links, tables, column headers, fields and buttons; these are names, set as D-14 sets the others. A table shows the first `ui_list_rows` (100) records and states how many match; the interface has no paging.
 
 Impact: SR-UI-01 to SR-UI-04, new; `dod.yaml`.
+
+### D-99 — What the render of the agent brief copies, keeps and leaves out
+
+The render copies the seven files that D-09 shows whole, byte for byte. A DOD item keeps its `id` and `requirement`, and a failure scenario its `id` and `behaviour`. A scenario that no gate checks, as REC-3, is a control of the harness and is left out. The render refuses a brief in which a visible file names an oracle check, a mutant or a field of instrument metadata; SR-ROUTE-02 carried `reachable_without`, which stays on its gates in `dod.yaml` only.
+
+The copied files still name arms, the harness, Track S and decisions. They are reworded in the sources as the next step of the Phase 1 plan, after which a mention fails the check.
+
+Impact: `harness/render_agent_brief.py`; `contract/agent-brief/`; SR-ROUTE-02; Phase 1 plan.

@@ -1,0 +1,44 @@
+scenarios:
+  - id: REC-1
+    behaviour: >-
+      The process is killed without warning while a mission is between approval and dispatch.
+      After restart the mission continues from its last committed point and is dispatched once.
+  - id: REC-2
+    behaviour: >-
+      The process is killed without warning while a dispatched mission waits for an external
+      event. After restart the mission completes when the event is delivered.
+  - id: REC-4
+    behaviour: >-
+      The process is killed without warning after it answered a mutating request. After restart
+      the same request with the same idempotency key returns the first result.
+  - id: REC-5
+    behaviour: >-
+      The process is stopped and started again. Everything committed before is readable after.
+  - id: TEL-F1
+    behaviour: >-
+      Frames of one drone arrive late, twice and out of order.
+  - id: TEL-F2
+    behaviour: >-
+      A drone restarts and reports under a new device session with low sequence numbers.
+  - id: TEL-F3
+    behaviour: >-
+      Frames of one drone go missing, a few at a time.
+  - id: TEL-F4
+    behaviour: >-
+      A drone in the air stops reporting, and later reports again or stays silent.
+  - id: OUT-F1
+    behaviour: >-
+      The drone command service or the charging service fails to answer, or answers with an
+      error, and later answers.
+  - id: OUT-F2
+    behaviour: >-
+      The event sink fails to acknowledge an event, and later acknowledges it.
+  - id: IN-F1
+    behaviour: >-
+      A caller repeats a mutating request after losing the answer.
+  - id: IN-F2
+    behaviour: >-
+      An external event is delivered more than once, or before the mission waits for it.
+  - id: CON-F1
+    behaviour: >-
+      Several missions are approved at once for the same drone, pad or slot.
