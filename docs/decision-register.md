@@ -796,7 +796,7 @@ Impact: `dod.yaml`; `neutrality-audit.md`.
 
 ### D-90 — UI gates are written with the UI requirements
 
-`dod.yaml` holds the backend gates. The contract has no requirement about the user interface yet, and a gate needs one to check. The UI requirements and their gates are the next step of the Phase 1 plan; D-44 stands.
+`dod.yaml` holds the backend gates. The contract has no requirement about the user interface yet, and a gate needs one to check. The UI requirements and their gates are written together, after the backend gates (D-94 to D-98); D-44 stands.
 
 Impact: Phase 1 plan; `dod.yaml`.
 
@@ -814,7 +814,7 @@ Impact: SR-OVR-01.
 
 ### D-93 — Every gate has a mutant, listed in `mutants/mutants.yaml`
 
-An item without a mutation test is not a gate (program plan §3.2), so each of the 115 gates has a mutant that it must fail: the 19 of the program plan, two of which are used later (D-90, D-91), and 100 written with the gates. The list is in `mutants/mutants.yaml`; the broken builds are written in the mutation-suite step. Mutant identifiers are stable, as requirement identifiers are.
+An item without a mutation test is not a gate (program plan §3.2), so each gate has a mutant that it must fail: the 19 of the program plan, of which M-07 is used later (D-91), and those written with the gates. The list is in `mutants/mutants.yaml`; the broken builds are written in the mutation-suite step. Mutant identifiers are stable, as requirement identifiers are.
 
 Impact: `mutants/mutants.yaml`; program plan §4.5; Phase 1 plan.
 
