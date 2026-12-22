@@ -38,14 +38,14 @@ agent and compares no arms (program plan §14).
 | Artefact | State |
 | --- | --- |
 | `contract/domain-profile.md` | tenancy, autonomy, actors and channels, telemetry order, airspace graph, slots, scale, time, regulatory provenance |
-| `contract/system-requirements.yaml` | 43 requirements with parameters, parameter constraints and vocabulary |
+| `contract/system-requirements.yaml` | 49 requirements with parameters, parameter constraints and vocabulary |
 | `contract/domain-model.yaml` | entities, fields, states and actions (D-14) |
 | `contract/expected-api.yaml` | 51 operations with their roles, requirements, payloads and errors |
 | `contract/external-api.yaml` | drone commands, charge-service requests, event delivery, and the process configuration |
 | `contract/expected-events.yaml` | 37 events with their entity, their requirements and what each carries |
-| `contract/dod.yaml` | 115 backend gates, each with its rationale, its check and its mutants |
+| `contract/dod.yaml` | 135 gates, 20 of them of the user interface, each with its rationale, its check and its mutants |
 | `contract/failure-scenarios.yaml` | 14 scenarios, REC-1 to REC-3 among them |
-| `mutants/mutants.yaml` | the 119 defects the oracle must catch, with the gates that must fail on each |
+| `mutants/mutants.yaml` | the 138 defects the oracle must catch, with the gates that must fail on each |
 | `contract/anti-requirements.md` | user-visible and technical items, synchronised with brief §8 |
 
 Track S — requirements elicitation measured per model — runs in parallel and does not feed the
@@ -54,28 +54,26 @@ not derived from independent user stories, and every report says so (D-46).
 
 ## Work, in dependency order
 
-1. **Write the UI requirements and their gates.** What the user interface shows and does, as
-   requirements, and its gates in `dod.yaml` by accessible role and name only (§3.8, D-44, D-90).
-2. **Render the agent brief.** A render step from `contract/` into `contract/agent-brief/`, hashed,
+1. **Render the agent brief.** A render step from `contract/` into `contract/agent-brief/`, hashed,
    carrying only what D-09 allows.
-3. **Build the simulator and the event sink.** Drones, charging service, and readiness, waypoint and
+2. **Build the simulator and the event sink.** Drones, charging service, and readiness, waypoint and
    arrival sources as one versioned component, with control scenarios whose result is
    arm-independent by construction (D-17). The sink deduplicates by `eventId` and queries the API on
    receipt, which makes publication before commit observable (D-18).
-4. **Build the oracle, gate group by gate group**, each check observing only at the process boundary
+3. **Build the oracle, gate group by gate group**, each check observing only at the process boundary
    and publishing the distribution behind an aggregate verdict (§4.1): registration, validation and
    query; tenancy and access; telemetry and connectivity; charging; missions, routing and airspace;
-   durable execution and recovery; events and idempotency.
-5. **Write the mutation suite**: every mutant of `mutants/mutants.yaml` as a reproducible broken
+   durable execution and recovery; events and idempotency; user interface.
+4. **Write the mutation suite**: every mutant of `mutants/mutants.yaml` as a reproducible broken
    build, with the checks that must fail on it (§4.5).
-6. **Build the two reference implementations** — Exeris and Spring vanilla — from the contract,
+5. **Build the two reference implementations** — Exeris and Spring vanilla — from the contract,
    agent-built if convenient; they are instrument, never shown to a scored run, and implement the
    construction contract only (D-15).
-7. **Calibrate.** Both references pass; every mutant is caught for its intended reason; repeated runs
+6. **Calibrate.** Both references pass; every mutant is caught for its intended reason; repeated runs
    are stable; the flakiness trials of D-05 and D-20 are recorded.
-8. **Declare coverage and arms**, run the neutrality audit under its published procedure, and open
+7. **Declare coverage and arms**, run the neutrality audit under its published procedure, and open
    the comment window (D-03).
-9. **Version the contract** (`CONTRACT_VERSION` 1.0.0) and hand over to Phase 2. The contract is
+8. **Version the contract** (`CONTRACT_VERSION` 1.0.0) and hand over to Phase 2. The contract is
    frozen with the preregistration in Phase 3 (§12.2).
 
 ## Out of scope

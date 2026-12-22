@@ -421,7 +421,7 @@ M-19  restriction fan-out exposes another tenant's incidents or events
 
 M-16 guards against an aggregate check that is vacuously true on no data — e.g. "all sagas terminal" over an empty table. The guard is part of the oracle, not a comment.
 
-The result (`oracle-selftest.json`) is an artifact of every run and a published metric. The set grows as its gates enter the contract ([Phase 1 plan](phase-1-plan.md)): every gate of `contract/dod.yaml` has a mutant, and the whole set, with the gates each mutant must fail, is in `mutants/mutants.yaml`. M-07 is used in the change phase and M-14 with the UI gates.
+The result (`oracle-selftest.json`) is an artifact of every run and a published metric. The set grows as its gates enter the contract ([Phase 1 plan](phase-1-plan.md)): every gate of `contract/dod.yaml` has a mutant, and the whole set, with the gates each mutant must fail, is in `mutants/mutants.yaml`. M-07 is used in the change phase.
 
 ---
 

@@ -27,6 +27,8 @@ parameters:
   restriction_activation_delta_s: 15
   follow_up_delta_s: 15                  # SR-X-06
   outbound_retry_delta_s: 15             # SR-X-04
+  ui_refresh_delta_s: 2                  # SR-UI-06
+  ui_list_rows: 100                      # SR-UI-03
 
 parameter_constraints:
   - mission_min_battery_pct > battery_warning_pct + battery_hysteresis_pct
@@ -485,3 +487,64 @@ requirements:
       serves on the given port and verifies tokens with the given key. Everything committed
       before a restart of the process, whether the process was stopped or killed, is readable
       after it.
+
+  # --- user interface
+
+  - id: SR-UI-01
+    group: user_interface
+    requirement: >
+      The system serves a user interface for operators and dispatchers at /ui/, on the port of
+      its API, used with a browser alone. It opens with a text field named "Access token" and a
+      button named "Sign in". Signing in with a valid token of an operator or a dispatcher opens
+      the Drones view, and the interface reads and acts with that token only. Signing in with
+      any other token shows an alert and no fleet data. A reload of the page may ask for the
+      token again. The documents under /ui/ are not operations of the API (SR-API-01).
+
+  - id: SR-UI-02
+    group: user_interface
+    requirement: >
+      Everything the interface shows and every control is found by its accessible role and
+      name. A navigation holds the links "Drones", "Missions", "Incidents" and "Charging"; each
+      opens a view with a table of the same name. The column headers are, in order: Drones:
+      Drone, Model, Operational state, Connectivity, Battery, Taken over; Missions: Mission,
+      Drone, Status; Incidents: Incident, Drone, Kind, Status; Charging: Request, Drone,
+      Priority, Status, Pad. A state is shown as its word in the vocabulary, an identifier as
+      the API gives it, a battery level as its number, a boolean as yes or no, and an absent
+      value as an empty cell.
+
+  - id: SR-UI-03
+    group: user_interface
+    requirement: >
+      Each table shows the records the API lists for the signed-in user, one row for each, with
+      the values the API reads. Above each table a combobox filters by state, named "Operational
+      state" in the Drones view and "Status" in the other three, each with the states of its
+      record and "All", which is chosen at first. A table shows the first ui_list_rows matching records
+      by identifier, and a status named "Matching records" states how many match.
+
+  - id: SR-UI-04
+    group: user_interface
+    requirement: >
+      The first cell of a row of the Drones and Missions tables is a link named by the
+      identifier, which opens the record's view: a heading with the identifier, and a table
+      named "Details" with one row for each field, the field's name as the row header and its
+      value beside it. For a drone the rows are Model, Operational state, Connectivity, Battery,
+      Position, Taken over and Current mission; for a mission Status, Drone, Origin, End
+      location, Abort reason and Rejected resource. Position is shown as the kind of the
+      position.
+
+  - id: SR-UI-05
+    group: user_interface
+    requirement: >
+      The view of a drone has the buttons "Take over" and "Release" for a dispatcher and "Request
+      charging" for an operator; the view of a mission has "Approve" and "Abort" for a
+      dispatcher. A button is shown only to a role that the API permits the action (SR-TEN-02).
+      Activating a button performs its action once. When the system rejects the action, an
+      alert shows the error code and the view shows the unchanged state.
+
+  - id: SR-UI-06
+    group: user_interface
+    requirement: >
+      Every table and every Details table shows a change of what it displays within
+      ui_refresh_delta_s of the change being readable through the API, with no reload of the
+      page and no action of the user. A record that enters or leaves the chosen state appears in
+      or disappears from the filtered table in the same time.

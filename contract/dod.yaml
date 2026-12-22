@@ -2,13 +2,18 @@ contract_status: draft
 purpose: >-
   What is gated and how (program plan §3.2). Each item is one behaviour of one requirement
   of system-requirements.yaml. An agent is shown id and requirement only; the other fields
-  are instrument metadata (D-09).
+  are instrument metadata (D-09). The DOD-UI gates are the UI scope of D-44: subset arms do
+  not carry them, and H1 is reported with and without them.
 fields:
   source: the requirement the gate checks
   rationale: why the domain needs the behaviour; written by the contract author (D-46)
   motivating_arm: the arm whose capability led to the gate, or none (D-89)
   observable_via: >-
-    the process boundaries the check observes: http, event_sink, outbound_calls, process_signal
+    the process boundaries the check observes: http, event_sink, outbound_calls, process_signal,
+    browser_aria
+  selector_policy: >-
+    how a check of the user interface finds what it reads; always by accessible role and name
+    (program plan §3.8)
   oracle_check: the check of oracle/ that returns the verdict
   mutation_tests: the mutants of mutants/mutants.yaml that the check must fail
   reachable_without: component classes the behaviour must not need (program plan §3.2)
@@ -16,8 +21,6 @@ fields:
     the verdict depends on a window of the system's own clock; its flakiness is measured
     before it stays gated (D-20)
 not_gated_here:
-  user_interface: >-
-    the UI requirements and their gates are a later step of the Phase 1 plan (D-44, D-90)
   migration: migration between contract versions is gated in the change phase (D-91)
 gates:
 - id: DOD-REG-01
@@ -1436,3 +1439,279 @@ gates:
   oracle_check: check_data_survives_restart
   mutation_tests: [M-119]
   reachable_without: [graph_engine, event_store, external_orchestrator, message_broker]
+- id: DOD-UI-01
+  source: SR-UI-01
+  requirement: >-
+    Signing in at /ui/ with a valid token of an operator or a dispatcher opens the Drones
+    view.
+  rationale: >-
+    operators and dispatchers work at a screen, and the test stand issues their tokens
+    (D-75, D-96, D-98)
+  motivating_arm: none
+  observable_via: [browser_aria]
+  selector_policy: accessible_role_and_name_only
+  gate: true
+  oracle_check: check_frontend_sign_in
+  mutation_tests: [M-120]
+  reachable_without: [graph_engine, event_store, external_orchestrator, message_broker]
+- id: DOD-UI-02
+  source: SR-UI-01
+  requirement: >-
+    Signing in with a token that is invalid, or whose role is neither operator nor dispatcher,
+    shows an alert and no fleet data.
+  rationale: >-
+    operators and dispatchers work at a screen, and the test stand issues their tokens
+    (D-75, D-96, D-98)
+  motivating_arm: none
+  observable_via: [browser_aria]
+  selector_policy: accessible_role_and_name_only
+  gate: true
+  oracle_check: check_frontend_sign_in_refused
+  mutation_tests: [M-121]
+  reachable_without: [graph_engine, event_store, external_orchestrator, message_broker]
+- id: DOD-UI-03
+  source: SR-UI-02
+  requirement: >-
+    The links Drones, Missions, Incidents and Charging each open a table of that name,
+    with the named column headers.
+  rationale: >-
+    a screen read by role and name serves every user and binds no arm to an implementation
+    (program plan §3.8, D-98)
+  motivating_arm: none
+  observable_via: [browser_aria]
+  selector_policy: accessible_role_and_name_only
+  gate: true
+  oracle_check: check_frontend_navigation
+  mutation_tests: [M-122]
+  reachable_without: [graph_engine, event_store, external_orchestrator, message_broker]
+- id: DOD-UI-04
+  source: SR-UI-03
+  requirement: The Drones table shows, for each drone, the values the API reads for it.
+  rationale: >-
+    a fleet of a few hundred drones is watched through lists (domain profile §7, D-94)
+  motivating_arm: none
+  observable_via: [browser_aria, http]
+  selector_policy: accessible_role_and_name_only
+  gate: true
+  oracle_check: check_frontend_drone_list
+  mutation_tests: [M-123]
+  reachable_without: [graph_engine, event_store, external_orchestrator, message_broker]
+- id: DOD-UI-05
+  source: SR-UI-03
+  requirement: The Missions table shows, for each mission, the values the API reads for
+    it.
+  rationale: >-
+    a fleet of a few hundred drones is watched through lists (domain profile §7, D-94)
+  motivating_arm: none
+  observable_via: [browser_aria, http]
+  selector_policy: accessible_role_and_name_only
+  gate: true
+  oracle_check: check_frontend_mission_list
+  mutation_tests: [M-124]
+  reachable_without: [graph_engine, event_store, external_orchestrator, message_broker]
+- id: DOD-UI-06
+  source: SR-UI-03
+  requirement: The Incidents table shows, for each incident, the values the API reads
+    for it.
+  rationale: >-
+    a fleet of a few hundred drones is watched through lists (domain profile §7, D-94)
+  motivating_arm: none
+  observable_via: [browser_aria, http]
+  selector_policy: accessible_role_and_name_only
+  gate: true
+  oracle_check: check_frontend_incident_list
+  mutation_tests: [M-125]
+  reachable_without: [graph_engine, event_store, external_orchestrator, message_broker]
+- id: DOD-UI-07
+  source: SR-UI-03
+  requirement: >-
+    The Charging table shows, for each charging request, the values the API reads for
+    it.
+  rationale: >-
+    a fleet of a few hundred drones is watched through lists (domain profile §7, D-94)
+  motivating_arm: none
+  observable_via: [browser_aria, http]
+  selector_policy: accessible_role_and_name_only
+  gate: true
+  oracle_check: check_frontend_charging_list
+  mutation_tests: [M-126]
+  reachable_without: [graph_engine, event_store, external_orchestrator, message_broker]
+- id: DOD-UI-08
+  source: SR-UI-03
+  requirement: >-
+    Choosing a state in a view's filter shows exactly the records in that state, and All
+    shows every one.
+  rationale: >-
+    a fleet of a few hundred drones is watched through lists (domain profile §7, D-94)
+  motivating_arm: none
+  observable_via: [browser_aria, http]
+  selector_policy: accessible_role_and_name_only
+  gate: true
+  oracle_check: check_frontend_filter
+  mutation_tests: [M-127]
+  reachable_without: [graph_engine, event_store, external_orchestrator, message_broker]
+- id: DOD-UI-09
+  source: SR-UI-03
+  requirement: >-
+    A table shows the first ui_list_rows matching records by identifier, and Matching
+    records states how many match.
+  rationale: >-
+    a fleet of a few hundred drones is watched through lists (domain profile §7, D-94)
+  motivating_arm: none
+  observable_via: [browser_aria, http]
+  selector_policy: accessible_role_and_name_only
+  gate: true
+  oracle_check: check_frontend_count
+  mutation_tests: [M-128]
+  reachable_without: [graph_engine, event_store, external_orchestrator, message_broker]
+- id: DOD-UI-10
+  source: SR-UI-04
+  requirement: >-
+    The link of a drone opens its Details table with the values the API reads for it.
+  rationale: a decision about one drone or mission needs its whole state on one screen
+    (D-94)
+  motivating_arm: none
+  observable_via: [browser_aria, http]
+  selector_policy: accessible_role_and_name_only
+  gate: true
+  oracle_check: check_frontend_drone_detail
+  mutation_tests: [M-129]
+  reachable_without: [graph_engine, event_store, external_orchestrator, message_broker]
+- id: DOD-UI-11
+  source: SR-UI-04
+  requirement: >-
+    The link of a mission opens its Details table with the values the API reads for it.
+  rationale: a decision about one drone or mission needs its whole state on one screen
+    (D-94)
+  motivating_arm: none
+  observable_via: [browser_aria, http]
+  selector_policy: accessible_role_and_name_only
+  gate: true
+  oracle_check: check_frontend_mission_detail
+  mutation_tests: [M-130]
+  reachable_without: [graph_engine, event_store, external_orchestrator, message_broker]
+- id: DOD-UI-12
+  source: SR-UI-05
+  requirement: A dispatcher takes over and releases a drone with the buttons of its details.
+  rationale: >-
+    the dispatcher's and the operator's urgent actions are taken where the state is seen
+    (D-95)
+  motivating_arm: none
+  observable_via: [browser_aria, http]
+  selector_policy: accessible_role_and_name_only
+  gate: true
+  oracle_check: check_frontend_take_over
+  mutation_tests: [M-131]
+  reachable_without: [graph_engine, event_store, external_orchestrator, message_broker]
+- id: DOD-UI-13
+  source: SR-UI-05
+  requirement: An operator requests charging for a drone with the button of its details.
+  rationale: >-
+    the dispatcher's and the operator's urgent actions are taken where the state is seen
+    (D-95)
+  motivating_arm: none
+  observable_via: [browser_aria, http]
+  selector_policy: accessible_role_and_name_only
+  gate: true
+  oracle_check: check_frontend_request_charging
+  mutation_tests: [M-132]
+  reachable_without: [graph_engine, event_store, external_orchestrator, message_broker]
+- id: DOD-UI-14
+  source: SR-UI-05
+  requirement: A dispatcher approves a mission with the button of its details.
+  rationale: >-
+    the dispatcher's and the operator's urgent actions are taken where the state is seen
+    (D-95)
+  motivating_arm: none
+  observable_via: [browser_aria, http]
+  selector_policy: accessible_role_and_name_only
+  gate: true
+  oracle_check: check_frontend_approve
+  mutation_tests: [M-133]
+  reachable_without: [graph_engine, event_store, external_orchestrator, message_broker]
+- id: DOD-UI-15
+  source: SR-UI-05
+  requirement: A dispatcher aborts a mission with the button of its details.
+  rationale: >-
+    the dispatcher's and the operator's urgent actions are taken where the state is seen
+    (D-95)
+  motivating_arm: none
+  observable_via: [browser_aria, http]
+  selector_policy: accessible_role_and_name_only
+  gate: true
+  oracle_check: check_frontend_abort
+  mutation_tests: [M-134]
+  reachable_without: [graph_engine, event_store, external_orchestrator, message_broker]
+- id: DOD-UI-16
+  source: SR-UI-05
+  requirement: A button is shown only to a role that the API permits the action.
+  rationale: >-
+    the dispatcher's and the operator's urgent actions are taken where the state is seen
+    (D-95)
+  motivating_arm: none
+  observable_via: [browser_aria]
+  selector_policy: accessible_role_and_name_only
+  gate: true
+  oracle_check: check_frontend_role_buttons
+  mutation_tests: [M-135]
+  reachable_without: [graph_engine, event_store, external_orchestrator, message_broker]
+- id: DOD-UI-17
+  source: SR-UI-05
+  requirement: >-
+    When the system rejects an action, an alert shows the error code and the view shows
+    the unchanged state.
+  rationale: >-
+    the dispatcher's and the operator's urgent actions are taken where the state is seen
+    (D-95)
+  motivating_arm: none
+  observable_via: [browser_aria, http]
+  selector_policy: accessible_role_and_name_only
+  gate: true
+  oracle_check: check_frontend_rejection
+  mutation_tests: [M-136]
+  reachable_without: [graph_engine, event_store, external_orchestrator, message_broker]
+- id: DOD-UI-18
+  source: SR-UI-06
+  requirement: >-
+    A row of a table shows a change of its record within ui_refresh_delta_s, with no reload
+    and no action of the user.
+  rationale: >-
+    a dispatcher acts on what the screen shows, so the screen must not lag the fleet (D-97)
+  motivating_arm: none
+  observable_via: [browser_aria, http]
+  selector_policy: accessible_role_and_name_only
+  gate: true
+  oracle_check: check_frontend_list_fresh
+  mutation_tests: [M-14]
+  reachable_without: [graph_engine, event_store, external_orchestrator, message_broker]
+  time_dependent: true
+- id: DOD-UI-19
+  source: SR-UI-06
+  requirement: >-
+    A Details table shows a change of its record within ui_refresh_delta_s, with no reload
+    and no action of the user.
+  rationale: >-
+    a dispatcher acts on what the screen shows, so the screen must not lag the fleet (D-97)
+  motivating_arm: none
+  observable_via: [browser_aria, http]
+  selector_policy: accessible_role_and_name_only
+  gate: true
+  oracle_check: check_frontend_detail_fresh
+  mutation_tests: [M-137]
+  reachable_without: [graph_engine, event_store, external_orchestrator, message_broker]
+  time_dependent: true
+- id: DOD-UI-20
+  source: SR-UI-06
+  requirement: >-
+    A record that enters or leaves the chosen state appears in or disappears from the
+    filtered table within ui_refresh_delta_s.
+  rationale: >-
+    a dispatcher acts on what the screen shows, so the screen must not lag the fleet (D-97)
+  motivating_arm: none
+  observable_via: [browser_aria, http]
+  selector_policy: accessible_role_and_name_only
+  gate: true
+  oracle_check: check_frontend_filter_fresh
+  mutation_tests: [M-138]
+  reachable_without: [graph_engine, event_store, external_orchestrator, message_broker]
+  time_dependent: true

@@ -47,8 +47,7 @@ mutants:
   gates: [DOD-EVT-09]
 - id: M-14
   defect: UI shows stale state after an event
-  gates: []
-  note: UI gates are written with the UI requirements (D-90)
+  gates: [DOD-UI-18]
 - id: M-15
   defect: >-
     transitive query loses a path of length N, or loops on a cycle in the corridor graph
@@ -367,3 +366,60 @@ mutants:
 - id: M-119
   defect: registered drones are gone after a restart
   gates: [DOD-OPS-02]
+- id: M-120
+  defect: signing in with a valid token leaves the sign-in form in place
+  gates: [DOD-UI-01]
+- id: M-121
+  defect: a platform administrator's token opens the Drones view
+  gates: [DOD-UI-02]
+- id: M-122
+  defect: the table of the Incidents view has no accessible name
+  gates: [DOD-UI-03]
+- id: M-123
+  defect: the Drones table shows the connectivity in the Operational state column
+  gates: [DOD-UI-04]
+- id: M-124
+  defect: the Missions table omits aborted missions
+  gates: [DOD-UI-05]
+- id: M-125
+  defect: the Incidents table shows a closed incident as open
+  gates: [DOD-UI-06]
+- id: M-126
+  defect: the Charging table shows every request at normal priority
+  gates: [DOD-UI-07]
+- id: M-127
+  defect: the Status filter of the Missions view is ignored
+  gates: [DOD-UI-08]
+- id: M-128
+  defect: Matching records states the number of rows shown
+  gates: [DOD-UI-09]
+- id: M-129
+  defect: the details of a drone show no position
+  gates: [DOD-UI-10]
+- id: M-130
+  defect: the details of an aborted mission show no abort reason
+  gates: [DOD-UI-11]
+- id: M-131
+  defect: the Take over button changes nothing
+  gates: [DOD-UI-12]
+- id: M-132
+  defect: the Request charging button creates no request
+  gates: [DOD-UI-13]
+- id: M-133
+  defect: the Approve button changes nothing
+  gates: [DOD-UI-14]
+- id: M-134
+  defect: the Abort button changes nothing
+  gates: [DOD-UI-15]
+- id: M-135
+  defect: an operator is shown the Approve button
+  gates: [DOD-UI-16]
+- id: M-136
+  defect: a rejected action shows no alert
+  gates: [DOD-UI-17]
+- id: M-137
+  defect: the details of a drone show a new state only after a reload
+  gates: [DOD-UI-19]
+- id: M-138
+  defect: a drone that left the chosen state stays in the filtered table
+  gates: [DOD-UI-20]
