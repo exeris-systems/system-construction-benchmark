@@ -796,7 +796,7 @@ Impact: `dod.yaml`; `neutrality-audit.md`.
 
 ### D-90 — UI gates are written with the UI requirements
 
-`dod.yaml` holds the backend gates. The contract has no requirement about the user interface yet, and a gate needs one to check. The UI requirements and their gates are written together, after the backend gates (D-94 to D-98); D-44 stands.
+A gate needs a requirement to check, so the backend gates are written first, and the UI requirements and their gates together, after them (D-94 to D-98); D-44 stands.
 
 Impact: Phase 1 plan; `dod.yaml`.
 
