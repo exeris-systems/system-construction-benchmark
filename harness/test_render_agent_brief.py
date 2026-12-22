@@ -94,9 +94,9 @@ class Render(unittest.TestCase):
 
     def test_a_requirement_that_names_a_mutant_or_a_check_is_refused(self):
         for text in ("Fails on M-12.", "Verified by check_api_one.", "Its motivating_arm is none."):
-            dod = {"gates": [dict(DOD["gates"][0], requirement=text)]}
+            root = contract(self.tmp.name, {"gates": [dict(DOD["gates"][0], requirement=text)]})
             with self.assertRaises(brief.BriefError):
-                brief.render(contract(self.tmp.name, dod))
+                brief.render(root)
 
     def test_a_copied_file_that_names_a_check_is_refused(self):
         (self.root / "domain-profile.md").write_text("See check_api_one.\n", encoding="utf-8")
@@ -115,7 +115,7 @@ class Directory(unittest.TestCase):
 
     def test_a_written_brief_is_current(self):
         self.assertEqual(brief.differences(self.files, self.out), [])
-        self.assertEqual(brief.main(["--contract", str(self.root), "--check"]), 0)
+        self.assertEqual(brief.run("check", self.root), 0)
 
     def test_an_edited_a_missing_and_a_foreign_file_are_reported(self):
         (self.out / "dod.yaml").write_text("gates: []\n", encoding="utf-8")
@@ -124,7 +124,7 @@ class Directory(unittest.TestCase):
         self.assertEqual(brief.differences(self.files, self.out), [
             "missing: domain-model.yaml", "not part of the brief: arms.yaml",
             "differs from the render: dod.yaml"])
-        self.assertEqual(brief.main(["--contract", str(self.root), "--check"]), 1)
+        self.assertEqual(brief.run("check", self.root), 1)
 
     def test_writing_removes_a_file_that_is_not_part_of_the_brief(self):
         (self.out / "arms.yaml").write_text("arms: []\n", encoding="utf-8")
@@ -133,7 +133,7 @@ class Directory(unittest.TestCase):
 
     def test_a_changed_contract_makes_the_written_brief_stale(self):
         (self.root / "expected-api.yaml").write_text("changed\n", encoding="utf-8")
-        self.assertEqual(brief.main(["--contract", str(self.root), "--check"]), 1)
+        self.assertEqual(brief.run("check", self.root), 1)
 
     def test_the_vocabulary_report_finds_words_of_the_instrument(self):
         files = dict(self.files, **{"domain-profile.md": b"An arm may add one (D-17).\nThe drone flies.\n"})

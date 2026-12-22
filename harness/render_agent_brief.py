@@ -31,6 +31,9 @@ COPIED = (
     "anti-requirements.md",
 )
 MANIFEST = "manifest.json"
+# The render reads and writes one place only, fixed by where this file is, so no argument can point
+# it at another directory.
+CONTRACT = Path(__file__).resolve().parent.parent / "contract"
 # Fields of dod.yaml and failure-scenarios.yaml that are metadata of the instrument.
 HIDDEN_FIELDS = (
     "oracle_check", "mutation_tests", "motivating_arm", "reachable_without", "rationale",
@@ -112,7 +115,7 @@ def write(files, target):
     target = Path(target)
     target.mkdir(parents=True, exist_ok=True)
     for stale in target.iterdir():
-        if stale.name not in files:
+        if stale.name not in files and stale.is_file():
             stale.unlink()
     for name, data in files.items():
         (target / name).write_bytes(data)
@@ -129,36 +132,39 @@ def vocabulary(files):
     return hits
 
 
-def main(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--contract", default="contract")
-    parser.add_argument("--out", default=None, help="default: <contract>/agent-brief")
-    mode = parser.add_mutually_exclusive_group()
-    mode.add_argument("--check", action="store_true")
-    mode.add_argument("--vocabulary", action="store_true")
-    args = parser.parse_args(argv)
-    out = Path(args.out) if args.out else Path(args.contract) / "agent-brief"
+def run(mode, contract):
+    """Does what `mode` names on the contract directory `contract`; returns the exit status."""
+    out = Path(contract) / "agent-brief"
     try:
-        files = render(args.contract)
+        files = render(contract)
     except BriefError as error:
         print(f"FAIL: {error}")
         return 1
-    if args.vocabulary:
+    if mode == "vocabulary":
         hits = vocabulary(files)
         for name, number, word in hits:
             print(f"{name}:{number}: {word}")
         print(f"{len(hits)} mentions of the instrument in the brief")
         return 0
-    if args.check:
+    if mode == "check":
         diff = differences(files, out)
         for line in diff:
             print(line)
         print("FAIL: the agent brief is not the render of the contract" if diff
-              else f"OK: {out} is the render of the contract")
+              else "OK: the agent brief is the render of the contract")
         return 1 if diff else 0
     write(files, out)
-    print(f"wrote {len(files)} files to {out}")
+    print(f"wrote {len(files)} files to contract/agent-brief")
     return 0
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--check", action="store_true")
+    mode.add_argument("--vocabulary", action="store_true")
+    args = parser.parse_args()
+    return run("check" if args.check else "vocabulary" if args.vocabulary else "write", CONTRACT)
 
 
 if __name__ == "__main__":
