@@ -655,3 +655,51 @@ How the script series meets this. Every subject run but one was made after `us-p
 When it was set. This decision was made on 2026-12-15, after every run of the script series was made and judged and the report was drafted. The runs were made while both rules stood as written. The report states this as a deviation.
 
 Impact: `README.md`; program plan status line, §6.4 and the phase table; `preregistration/README.md`; the Track S report.
+
+### D-67 — A drone is `lost` until its first telemetry frame
+
+A newly registered drone is `idle` and `lost`, with no incident, no position and no battery level. Its first current frame moves it out of `lost` as any other does (SR-TEL-02). A separate value for a drone never heard from would change every rule that reads connectivity, and `online` would state what the system does not know. `lost` already blocks missions and charging (SR-INV-01).
+
+Impact: SR-REG-01, SR-TEL-02; `domain-profile.md` §6; `domain-model.yaml`.
+
+### D-68 — The drone of an aborted mission returns home
+
+When a dispatched mission is aborted, whatever the reason, a drone in flight returns: to its reserved pad if it has one, to its home location otherwise. A drone on the ground becomes `idle` where it is. The same holds for a lost drone: it becomes `returning`, and the system sends the command at once. SR-INV-01 rejects commands from a role, and this one is the system's own. Flying on to the end of the route was rejected because the landing slot is already released, and a target chosen by the dispatcher because it adds an input and its validation.
+
+Impact: SR-MIS-02, new; SR-ROUTE-03b and SR-TEL-05, which refer to it; `external-api.yaml`.
+
+### D-69 — The system closes a critical-battery incident
+
+The incident closes when a current frame reports battery above `battery_critical_pct` + `battery_hysteresis_pct`, as a connectivity incident closes when the link returns. Closing by a person would add an action and a role for it.
+
+Impact: SR-TEL-04b.
+
+### D-70 — The map is created and never changed, and a zone is a set of corridors
+
+The platform administrator creates locations, corridors and zones. None of them can be changed or deleted, so no rule is needed for what a change does to missions under way; a change of airspace is a restriction, which has versions. A zone holds corridors only: restrictions act on corridors, so a location in a zone would be a field that no rule reads.
+
+Impact: SR-TEN-02, SR-AIR-01; `domain-profile.md` §1, §6; `domain-model.yaml`.
+
+### D-71 — Only an unused drone or pad can be updated or decommissioned
+
+A drone must be `idle`, and a pad must have no drone assigned. Otherwise the request is rejected. The alternative, in which the system ends a charge or redirects a drone because a record changed, adds behaviour that no measurement needs.
+
+Impact: SR-REG-01.
+
+### D-72 — An idle drone flies to a pad at another location
+
+When the pad reserved for an idle drone is at another location, the drone becomes `returning` and is commanded there; charging starts when it docks. A pad at the drone's current location is preferred. A drone with open service work may not take off (SR-INV-05), so only a pad where it stands can serve it. How a returning drone flies is flight control on the drone (D-16); the system neither computes nor validates that path.
+
+Impact: SR-CHARGE-02, SR-INV-05; `external-api.yaml`.
+
+### D-73 — A drone has one open charging request
+
+While a request is `deferred`, `waiting` or `pad_reserved`, a further one, from an operator or a battery threshold, returns it and creates none. While the drone is charging, a further request is rejected (SR-CHARGE-01). The request keeps its order of acceptance, and a critical battery raises its priority. A request ends as `completed` only as SR-CHARGE-04 says; one ended by undocking or decommissioning is `cancelled`.
+
+Impact: SR-CHARGE-01, SR-INV-02, SR-REG-01; vocabulary.
+
+### D-74 — Eligibility is checked at approval
+
+Creating a mission checks its route; approving it checks the drone (SR-ROUTE-01). An approval that fails is rejected and the mission stays `pending_approval`, so a mission can be planned for a drone that is still charging. Reservation re-checks only that the drone is free and where the route starts (SR-SAGA-02).
+
+Impact: SR-MIS-01.
