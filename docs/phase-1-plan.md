@@ -38,11 +38,14 @@ agent and compares no arms (program plan §14).
 | Artefact | State |
 | --- | --- |
 | `contract/domain-profile.md` | tenancy, autonomy, actors and channels, telemetry order, airspace graph, slots, scale, time, regulatory provenance |
-| `contract/system-requirements.yaml` | 41 requirements with parameters, parameter constraints and vocabulary |
+| `contract/system-requirements.yaml` | 43 requirements with parameters, parameter constraints and vocabulary |
 | `contract/domain-model.yaml` | entities, fields, states and actions (D-14) |
-| `contract/expected-api.yaml` | 50 operations with their roles, requirements, payloads and errors |
+| `contract/expected-api.yaml` | 51 operations with their roles, requirements, payloads and errors |
 | `contract/external-api.yaml` | drone commands, charge-service requests, event delivery, and the process configuration |
 | `contract/expected-events.yaml` | 37 events with their entity, their requirements and what each carries |
+| `contract/dod.yaml` | 115 backend gates, each with its rationale, its check and its mutants |
+| `contract/failure-scenarios.yaml` | 14 scenarios, REC-1 to REC-3 among them |
+| `mutants/mutants.yaml` | the 119 defects the oracle must catch, with the gates that must fail on each |
 | `contract/anti-requirements.md` | user-visible and technical items, synchronised with brief §8 |
 
 Track S — requirements elicitation measured per model — runs in parallel and does not feed the
@@ -51,9 +54,8 @@ not derived from independent user stories, and every report says so (D-46).
 
 ## Work, in dependency order
 
-1. **Write the DOD.** `dod.yaml` from the requirements, one behaviour per gate (§4.1 rule 4), each
-   with an authored `rationale` (D-46), UI gates included (D-44), and `failure-scenarios.yaml`
-   including REC-1/2/3 (§3.7).
+1. **Write the UI requirements and their gates.** What the user interface shows and does, as
+   requirements, and its gates in `dod.yaml` by accessible role and name only (§3.8, D-44, D-90).
 2. **Render the agent brief.** A render step from `contract/` into `contract/agent-brief/`, hashed,
    carrying only what D-09 allows.
 3. **Build the simulator and the event sink.** Drones, charging service, and readiness, waypoint and
@@ -64,8 +66,8 @@ not derived from independent user stories, and every report says so (D-46).
    and publishing the distribution behind an aggregate verdict (§4.1): registration, validation and
    query; tenancy and access; telemetry and connectivity; charging; missions, routing and airspace;
    durable execution and recovery; events and idempotency.
-5. **Write the mutation suite** for the gates that exist: M-01 to M-19 where their gate is in the
-   contract, each a reproducible broken build with the check that must fail it (§4.5).
+5. **Write the mutation suite**: every mutant of `mutants/mutants.yaml` as a reproducible broken
+   build, with the checks that must fail on it (§4.5).
 6. **Build the two reference implementations** — Exeris and Spring vanilla — from the contract,
    agent-built if convenient; they are instrument, never shown to a scored run, and implement the
    construction contract only (D-15).

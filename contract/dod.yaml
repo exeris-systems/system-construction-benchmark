@@ -1,0 +1,1438 @@
+contract_status: draft
+purpose: >-
+  What is gated and how (program plan §3.2). Each item is one behaviour of one requirement
+  of system-requirements.yaml. An agent is shown id and requirement only; the other fields
+  are instrument metadata (D-09).
+fields:
+  source: the requirement the gate checks
+  rationale: why the domain needs the behaviour; written by the contract author (D-46)
+  motivating_arm: the arm whose capability led to the gate, or none (D-89)
+  observable_via: >-
+    the process boundaries the check observes: http, event_sink, outbound_calls, process_signal
+  oracle_check: the check of oracle/ that returns the verdict
+  mutation_tests: the mutants of mutants/mutants.yaml that the check must fail
+  reachable_without: component classes the behaviour must not need (program plan §3.2)
+  time_dependent: >-
+    the verdict depends on a window of the system's own clock; its flakiness is measured
+    before it stays gated (D-20)
+not_gated_here:
+  user_interface: >-
+    the UI requirements and their gates are a later step of the Phase 1 plan (D-44, D-90)
+  migration: migration between contract versions is gated in the change phase (D-91)
+gates:
+- id: DOD-REG-01
+  source: SR-REG-01
+  requirement: A registered drone is read back with every registered field unchanged.
+  rationale: >-
+    operators keep the fleet's records, and every later rule reads them (domain profile
+    §1, §5)
+  motivating_arm: none
+  observable_via: [http]
+  gate: true
+  oracle_check: check_api_drone_registration
+  mutation_tests: [M-20]
+  reachable_without: [graph_engine, event_store, external_orchestrator, message_broker]
+- id: DOD-REG-02
+  source: SR-REG-01
+  requirement: >-
+    A registered charging pad is read back with its location and connector type unchanged.
+  rationale: >-
+    operators keep the fleet's records, and every later rule reads them (domain profile
+    §1, §5)
+  motivating_arm: none
+  observable_via: [http]
+  gate: true
+  oracle_check: check_api_pad_registration
+  mutation_tests: [M-21]
+  reachable_without: [graph_engine, event_store, external_orchestrator, message_broker]
+- id: DOD-REG-03
+  source: SR-REG-01
+  requirement: >-
+    A newly registered drone is idle and lost, with no incident, position or battery level,
+    until its first current frame.
+  rationale: >-
+    operators keep the fleet's records, and every later rule reads them (domain profile
+    §1, §5)
+  motivating_arm: none
+  observable_via: [http]
+  gate: true
+  oracle_check: check_api_new_drone_state
+  mutation_tests: [M-22]
+  reachable_without: [graph_engine, event_store, external_orchestrator, message_broker]
+- id: DOD-REG-04
+  source: SR-REG-01
+  requirement: Updating a drone that is not idle is rejected and changes nothing.
+  rationale: >-
+    operators keep the fleet's records, and every later rule reads them (domain profile
+    §1, §5)
+  motivating_arm: none
+  observable_via: [http]
+  gate: true
+  oracle_check: check_api_drone_update_guard
+  mutation_tests: [M-23]
+  reachable_without: [graph_engine, event_store, external_orchestrator, message_broker]
+- id: DOD-REG-05
+  source: SR-REG-01
+  requirement: Decommissioning a drone that is not idle is rejected and changes nothing.
+  rationale: >-
+    operators keep the fleet's records, and every later rule reads them (domain profile
+    §1, §5)
+  motivating_arm: none
+  observable_via: [http]
+  gate: true
+  oracle_check: check_api_drone_decommission_guard
+  mutation_tests: [M-24]
+  reachable_without: [graph_engine, event_store, external_orchestrator, message_broker]
+- id: DOD-REG-06
+  source: SR-REG-01
+  requirement: >-
+    Updating or decommissioning a pad that has a drone assigned is rejected and changes
+    nothing.
+  rationale: >-
+    operators keep the fleet's records, and every later rule reads them (domain profile
+    §1, §5)
+  motivating_arm: none
+  observable_via: [http]
+  gate: true
+  oracle_check: check_api_pad_guard
+  mutation_tests: [M-25]
+  reachable_without: [graph_engine, event_store, external_orchestrator, message_broker]
+- id: DOD-REG-07
+  source: SR-REG-01
+  requirement: >-
+    Decommissioning a drone cancels its open charging request and releases the pad reserved
+    for it.
+  rationale: >-
+    operators keep the fleet's records, and every later rule reads them (domain profile
+    §1, §5)
+  motivating_arm: none
+  observable_via: [http, event_sink]
+  gate: true
+  oracle_check: check_api_decommission_cancels_charge
+  mutation_tests: [M-26]
+  reachable_without: [graph_engine, event_store, external_orchestrator, message_broker]
+- id: DOD-QRY-01
+  source: SR-QRY-01
+  requirement: A list filtered by state returns exactly the records in that state.
+  rationale: a fleet of a few hundred drones is read through lists (domain profile §7,
+    D-21)
+  motivating_arm: none
+  observable_via: [http]
+  gate: true
+  oracle_check: check_api_list_filter
+  mutation_tests: [M-27]
+  reachable_without: [graph_engine, event_store, external_orchestrator, message_broker]
+- id: DOD-QRY-02
+  source: SR-QRY-01
+  requirement: >-
+    A list is ordered by its declared key in the requested direction, and records equal
+    on the key are ordered by identifier.
+  rationale: a fleet of a few hundred drones is read through lists (domain profile §7,
+    D-21)
+  motivating_arm: none
+  observable_via: [http]
+  gate: true
+  oracle_check: check_api_list_sort
+  mutation_tests: [M-28]
+  reachable_without: [graph_engine, event_store, external_orchestrator, message_broker]
+- id: DOD-QRY-03
+  source: SR-QRY-01
+  requirement: >-
+    Paging through a list returns every matching record exactly once, including at page
+    boundaries.
+  rationale: a fleet of a few hundred drones is read through lists (domain profile §7,
+    D-21)
+  motivating_arm: none
+  observable_via: [http]
+  gate: true
+  oracle_check: check_api_list_paging
+  mutation_tests: [M-09]
+  reachable_without: [graph_engine, event_store, external_orchestrator, message_broker]
+- id: DOD-VAL-01
+  source: SR-VAL-01
+  requirement: >-
+    A request with an invalid payload is rejected as a validation error and changes no
+    state.
+  rationale: >-
+    a rejected request must tell the caller what to correct and must leave the fleet as
+    it was
+  motivating_arm: none
+  observable_via: [http]
+  gate: true
+  oracle_check: check_api_validation_rejects
+  mutation_tests: [M-08]
+  reachable_without: [graph_engine, event_store, external_orchestrator, message_broker]
+- id: DOD-VAL-02
+  source: SR-VAL-01
+  requirement: A validation error identifies each invalid field of the request.
+  rationale: >-
+    a rejected request must tell the caller what to correct and must leave the fleet as
+    it was
+  motivating_arm: none
+  observable_via: [http]
+  gate: true
+  oracle_check: check_api_validation_fields
+  mutation_tests: [M-29]
+  reachable_without: [graph_engine, event_store, external_orchestrator, message_broker]
+- id: DOD-VAL-03
+  source: SR-VAL-01
+  requirement: >-
+    An identifier in a request that names no resource the caller may see is a validation
+    error on that field.
+  rationale: >-
+    a rejected request must tell the caller what to correct and must leave the fleet as
+    it was
+  motivating_arm: none
+  observable_via: [http]
+  gate: true
+  oracle_check: check_api_validation_references
+  mutation_tests: [M-30]
+  reachable_without: [graph_engine, event_store, external_orchestrator, message_broker]
+- id: DOD-TEN-01
+  source: SR-TEN-01
+  requirement: >-
+    Reading or changing another tenant's resource by its identifier is answered exactly
+    as for a resource that does not exist.
+  rationale: one operating company must never see or change another's fleet (D-23)
+  motivating_arm: none
+  observable_via: [http]
+  gate: true
+  oracle_check: check_api_tenant_by_id
+  mutation_tests: [M-31]
+  reachable_without: [graph_engine, event_store, external_orchestrator, message_broker]
+- id: DOD-TEN-02
+  source: SR-TEN-01
+  requirement: A list, with any filter, contains only the caller's tenant's records.
+  rationale: one operating company must never see or change another's fleet (D-23)
+  motivating_arm: none
+  observable_via: [http]
+  gate: true
+  oracle_check: check_api_tenant_lists
+  mutation_tests: [M-12]
+  reachable_without: [graph_engine, event_store, external_orchestrator, message_broker]
+- id: DOD-TEN-03
+  source: SR-TEN-02
+  requirement: >-
+    Each action is permitted only to the roles the API lists for it; any other role is
+    answered forbidden.
+  rationale: each role acts only within its duties (domain profile §1, D-23, D-75, D-79)
+  motivating_arm: none
+  observable_via: [http]
+  gate: true
+  oracle_check: check_api_role_matrix
+  mutation_tests: [M-32]
+  reachable_without: [graph_engine, event_store, external_orchestrator, message_broker]
+- id: DOD-TEN-04
+  source: SR-TEN-02
+  requirement: >-
+    Tenant confinement is evaluated before role: the platform administrator naming a tenant's
+    resource is answered not found.
+  rationale: each role acts only within its duties (domain profile §1, D-23, D-75, D-79)
+  motivating_arm: none
+  observable_via: [http]
+  gate: true
+  oracle_check: check_api_tenant_before_role
+  mutation_tests: [M-33]
+  reachable_without: [graph_engine, event_store, external_orchestrator, message_broker]
+- id: DOD-TEN-05
+  source: SR-TEN-02
+  requirement: >-
+    A telemetry frame or external event for another tenant's drone or mission is answered
+    as for one that does not exist, and changes nothing.
+  rationale: each role acts only within its duties (domain profile §1, D-23, D-75, D-79)
+  motivating_arm: none
+  observable_via: [http]
+  gate: true
+  oracle_check: check_api_external_actor_tenant
+  mutation_tests: [M-34]
+  reachable_without: [graph_engine, event_store, external_orchestrator, message_broker]
+- id: DOD-TEN-06
+  source: SR-TEN-02
+  requirement: A request whose token has an invalid signature is answered unauthenticated.
+  rationale: each role acts only within its duties (domain profile §1, D-23, D-75, D-79)
+  motivating_arm: none
+  observable_via: [http]
+  gate: true
+  oracle_check: check_api_token_signature
+  mutation_tests: [M-35]
+  reachable_without: [graph_engine, event_store, external_orchestrator, message_broker]
+- id: DOD-TEN-07
+  source: SR-TEN-02
+  requirement: A request whose token is missing or expired is answered unauthenticated.
+  rationale: each role acts only within its duties (domain profile §1, D-23, D-75, D-79)
+  motivating_arm: none
+  observable_via: [http]
+  gate: true
+  oracle_check: check_api_token_expiry
+  mutation_tests: [M-36]
+  reachable_without: [graph_engine, event_store, external_orchestrator, message_broker]
+- id: DOD-TEN-08
+  source: SR-TEN-03
+  requirement: >-
+    For each version of a restriction the platform administrator reads, per tenant, the
+    number of missions that lost their approval or were aborted, final within restriction_activation_delta_s.
+  rationale: >-
+    the airspace desk needs to know what a restriction did without seeing any company's
+    data (D-23)
+  motivating_arm: none
+  observable_via: [http]
+  gate: true
+  oracle_check: check_api_restriction_impact
+  mutation_tests: [M-37]
+  reachable_without: [graph_engine, event_store, external_orchestrator, message_broker]
+  time_dependent: true
+- id: DOD-TEN-09
+  source: SR-TEN-04
+  requirement: >-
+    When one restriction affects several tenants, each tenant's incidents, events and
+    lists contain only its own missions and drones.
+  rationale: >-
+    a restriction that hits several companies must not tell one about another (D-23, D-30)
+  motivating_arm: none
+  observable_via: [http, event_sink]
+  gate: true
+  oracle_check: check_events_fanout_isolation
+  mutation_tests: [M-19]
+  reachable_without: [graph_engine, event_store, external_orchestrator, message_broker]
+  time_dependent: true
+- id: DOD-INV-01
+  source: SR-INV-01
+  requirement: >-
+    While a drone is lost, approving a mission for it and requesting charging for it are
+    rejected.
+  rationale: a drone that cannot be reached must not be given work it cannot receive
+  motivating_arm: none
+  observable_via: [http]
+  gate: true
+  oracle_check: check_api_lost_blocks_assignment
+  mutation_tests: [M-38]
+  reachable_without: [graph_engine, event_store, external_orchestrator, message_broker]
+- id: DOD-INV-02
+  source: SR-INV-01
+  requirement: A degraded connection does not block a charging request.
+  rationale: a drone that cannot be reached must not be given work it cannot receive
+  motivating_arm: none
+  observable_via: [http]
+  gate: true
+  oracle_check: check_api_degraded_allows_charging
+  mutation_tests: [M-39]
+  reachable_without: [graph_engine, event_store, external_orchestrator, message_broker]
+- id: DOD-INV-03
+  source: SR-INV-02
+  requirement: >-
+    A frame that reports a charging drone as undocked ends charging, cancels the request,
+    releases the pad and causes a stop request, in one state change.
+  rationale: a charge is real only at a pad, and the record must follow the drone leaving
+    it
+  motivating_arm: none
+  observable_via: [http, event_sink, outbound_calls]
+  gate: true
+  oracle_check: check_saga_undock_ends_charging
+  mutation_tests: [M-40]
+  reachable_without: [graph_engine, event_store, external_orchestrator, message_broker]
+- id: DOD-INV-04
+  source: SR-INV-03
+  requirement: A decommissioned drone rejects every domain action.
+  rationale: a retired drone must never return to service by accident
+  motivating_arm: none
+  observable_via: [http]
+  gate: true
+  oracle_check: check_api_decommissioned_rejects
+  mutation_tests: [M-41]
+  reachable_without: [graph_engine, event_store, external_orchestrator, message_broker]
+- id: DOD-INV-05
+  source: SR-INV-03
+  requirement: >-
+    A telemetry frame for a decommissioned drone is retained in its history and changes
+    no state.
+  rationale: a retired drone must never return to service by accident
+  motivating_arm: none
+  observable_via: [http]
+  gate: true
+  oracle_check: check_api_decommissioned_telemetry
+  mutation_tests: [M-42]
+  reachable_without: [graph_engine, event_store, external_orchestrator, message_broker]
+- id: DOD-INV-06
+  source: SR-INV-04
+  requirement: An active restriction aborts the mission of a drone that is taken over.
+  rationale: two correct systems must resolve a conflict of policies the same way (D-16)
+  motivating_arm: none
+  observable_via: [http, event_sink, outbound_calls]
+  gate: true
+  oracle_check: check_saga_restriction_over_takeover
+  mutation_tests: [M-43]
+  reachable_without: [graph_engine, event_store, external_orchestrator, message_broker]
+  time_dependent: true
+- id: DOD-INV-07
+  source: SR-INV-04
+  requirement: A critical battery starts an emergency return while the drone is taken
+    over.
+  rationale: two correct systems must resolve a conflict of policies the same way (D-16)
+  motivating_arm: none
+  observable_via: [http, event_sink, outbound_calls]
+  gate: true
+  oracle_check: check_saga_critical_over_takeover
+  mutation_tests: [M-44]
+  reachable_without: [graph_engine, event_store, external_orchestrator, message_broker]
+- id: DOD-INV-08
+  source: SR-INV-04
+  requirement: >-
+    A warning-level policy never interrupts a mission or a take-over: it emits its event,
+    and its request takes effect when the mission ends and the drone is released.
+  rationale: two correct systems must resolve a conflict of policies the same way (D-16)
+  motivating_arm: none
+  observable_via: [http, event_sink]
+  gate: true
+  oracle_check: check_saga_warning_deferred
+  mutation_tests: [M-45]
+  reachable_without: [graph_engine, event_store, external_orchestrator, message_broker]
+- id: DOD-INV-09
+  source: SR-INV-05
+  requirement: >-
+    While a drone has open service work, approving a mission for it is rejected; after
+    the work is closed, it is accepted.
+  rationale: a drone under maintenance must not fly (D-25; 2019/947 Annex, UAS.SPEC.050)
+  motivating_arm: none
+  observable_via: [http]
+  gate: true
+  oracle_check: check_api_service_work_blocks_mission
+  mutation_tests: [M-46]
+  reachable_without: [graph_engine, event_store, external_orchestrator, message_broker]
+- id: DOD-INV-10
+  source: SR-INV-05
+  requirement: >-
+    A drone with open service work is served only by a pad at its current location, and
+    is never commanded to another.
+  rationale: a drone under maintenance must not fly (D-25; 2019/947 Annex, UAS.SPEC.050)
+  motivating_arm: none
+  observable_via: [http, outbound_calls]
+  gate: true
+  oracle_check: check_saga_service_work_charging
+  mutation_tests: [M-47]
+  reachable_without: [graph_engine, event_store, external_orchestrator, message_broker]
+- id: DOD-TEL-01
+  source: SR-TEL-01
+  requirement: >-
+    A frame that is not newer in (session, sequence) than the last processed frame is
+    retained in history and changes no current state.
+  rationale: >-
+    frames arrive late, twice and out of order, and only their own order is reliable (D-19)
+  motivating_arm: none
+  observable_via: [http]
+  gate: true
+  oracle_check: check_api_telemetry_late_frame
+  mutation_tests: [M-48]
+  reachable_without: [graph_engine, event_store, external_orchestrator, message_broker]
+- id: DOD-TEL-02
+  source: SR-TEL-01
+  requirement: A frame of a higher device session is current whatever its sequence number.
+  rationale: >-
+    frames arrive late, twice and out of order, and only their own order is reliable (D-19)
+  motivating_arm: none
+  observable_via: [http]
+  gate: true
+  oracle_check: check_api_telemetry_new_session
+  mutation_tests: [M-18]
+  reachable_without: [graph_engine, event_store, external_orchestrator, message_broker]
+- id: DOD-TEL-03
+  source: SR-TEL-01
+  requirement: A frame with a (session, sequence) already received is recorded at most
+    once.
+  rationale: >-
+    frames arrive late, twice and out of order, and only their own order is reliable (D-19)
+  motivating_arm: none
+  observable_via: [http]
+  gate: true
+  oracle_check: check_api_telemetry_duplicate
+  mutation_tests: [M-49]
+  reachable_without: [graph_engine, event_store, external_orchestrator, message_broker]
+- id: DOD-TEL-04
+  source: SR-TEL-01
+  requirement: The device timestamp is recorded and never decides which frame is current.
+  rationale: >-
+    frames arrive late, twice and out of order, and only their own order is reliable (D-19)
+  motivating_arm: none
+  observable_via: [http]
+  gate: true
+  oracle_check: check_api_telemetry_timestamp
+  mutation_tests: [M-50]
+  reachable_without: [graph_engine, event_store, external_orchestrator, message_broker]
+- id: DOD-TEL-05
+  source: SR-TEL-02
+  requirement: >-
+    A current frame for a lost drone restores its connectivity, closes its open connectivity
+    incident and emits a link-restored event.
+  rationale: the fleet picture must recover when a link does (D-19, D-24)
+  motivating_arm: none
+  observable_via: [http, event_sink]
+  gate: true
+  oracle_check: check_events_link_restored
+  mutation_tests: [M-51]
+  reachable_without: [graph_engine, event_store, external_orchestrator, message_broker]
+- id: DOD-TEL-06
+  source: SR-TEL-02
+  requirement: >-
+    A degraded drone becomes online only when its loss window is at or below degraded_recovery_ratio.
+  rationale: the fleet picture must recover when a link does (D-19, D-24)
+  motivating_arm: none
+  observable_via: [http, event_sink]
+  gate: true
+  oracle_check: check_events_link_hysteresis
+  mutation_tests: [M-52]
+  reachable_without: [graph_engine, event_store, external_orchestrator, message_broker]
+- id: DOD-TEL-07
+  source: SR-TEL-02
+  requirement: A new device session starts with an empty loss window.
+  rationale: the fleet picture must recover when a link does (D-19, D-24)
+  motivating_arm: none
+  observable_via: [http, event_sink]
+  gate: true
+  oracle_check: check_events_window_new_session
+  mutation_tests: [M-53]
+  reachable_without: [graph_engine, event_store, external_orchestrator, message_broker]
+- id: DOD-TEL-08
+  source: SR-TEL-03a
+  requirement: >-
+    When more than degraded_gap_ratio of the loss window is missing, an online drone becomes
+    degraded and a link-degraded event is emitted.
+  rationale: a weak link is reported before it is lost, on gaps the simulator controls
+    (D-24)
+  motivating_arm: none
+  observable_via: [http, event_sink]
+  gate: true
+  oracle_check: check_events_link_degraded
+  mutation_tests: [M-54]
+  reachable_without: [graph_engine, event_store, external_orchestrator, message_broker]
+- id: DOD-TEL-09
+  source: SR-TEL-03a
+  requirement: >-
+    A late frame counts as received from the next evaluation on and never triggers an
+    evaluation itself.
+  rationale: a weak link is reported before it is lost, on gaps the simulator controls
+    (D-24)
+  motivating_arm: none
+  observable_via: [http, event_sink]
+  gate: true
+  oracle_check: check_events_window_late_frame
+  mutation_tests: [M-55]
+  reachable_without: [graph_engine, event_store, external_orchestrator, message_broker]
+- id: DOD-TEL-10
+  source: SR-TEL-03b
+  requirement: >-
+    A drone that is neither docked nor decommissioned, with no current frame for telemetry_silence_window_s,
+    becomes lost within silence_detection_delta_s, with a critical connectivity incident,
+    and its mission is paused.
+  rationale: a silent drone in the air is the fleet's most urgent condition (D-20)
+  motivating_arm: none
+  observable_via: [http, event_sink]
+  gate: true
+  oracle_check: check_events_silence_detection
+  mutation_tests: [M-56]
+  reachable_without: [graph_engine, event_store, external_orchestrator, message_broker]
+  time_dependent: true
+- id: DOD-TEL-11
+  source: SR-TEL-03b
+  requirement: A docked drone and a decommissioned drone do not become lost by silence.
+  rationale: a silent drone in the air is the fleet's most urgent condition (D-20)
+  motivating_arm: none
+  observable_via: [http, event_sink]
+  gate: true
+  oracle_check: check_events_silence_exempt
+  mutation_tests: [M-57]
+  reachable_without: [graph_engine, event_store, external_orchestrator, message_broker]
+  time_dependent: true
+- id: DOD-TEL-12
+  source: SR-TEL-04a
+  requirement: >-
+    A battery at or below battery_warning_pct emits one low-battery event and records
+    a charging request, and does so again only after the level has risen above the threshold
+    plus hysteresis.
+  rationale: a low battery is reported once and acted on when the mission allows (D-16,
+    D-24)
+  motivating_arm: none
+  observable_via: [http, event_sink]
+  gate: true
+  oracle_check: check_events_low_battery_once
+  mutation_tests: [M-58]
+  reachable_without: [graph_engine, event_store, external_orchestrator, message_broker]
+- id: DOD-TEL-13
+  source: SR-TEL-04b
+  requirement: >-
+    A critical battery in flight starts the return, aborts the active mission, opens an
+    incident and emits an emergency-return event, in one state change.
+  rationale: a critical battery overrides every plan (D-16)
+  motivating_arm: none
+  observable_via: [http, event_sink, outbound_calls]
+  gate: true
+  oracle_check: check_saga_critical_battery
+  mutation_tests: [M-59]
+  reachable_without: [graph_engine, event_store, external_orchestrator, message_broker]
+- id: DOD-TEL-14
+  source: SR-TEL-04b
+  requirement: >-
+    An emergency return targets a free compatible pad, or the home location with the request
+    queued at critical priority when none is free.
+  rationale: a critical battery overrides every plan (D-16)
+  motivating_arm: none
+  observable_via: [http, event_sink, outbound_calls]
+  gate: true
+  oracle_check: check_saga_critical_target
+  mutation_tests: [M-60]
+  reachable_without: [graph_engine, event_store, external_orchestrator, message_broker]
+- id: DOD-TEL-15
+  source: SR-TEL-04b
+  requirement: >-
+    The critical-battery incident is closed when a current frame reports a level above
+    battery_critical_pct plus battery_hysteresis_pct.
+  rationale: a critical battery overrides every plan (D-16)
+  motivating_arm: none
+  observable_via: [http, event_sink]
+  gate: true
+  oracle_check: check_events_critical_incident_closed
+  mutation_tests: [M-61]
+  reachable_without: [graph_engine, event_store, external_orchestrator, message_broker]
+- id: DOD-TEL-16
+  source: SR-TEL-05
+  requirement: >-
+    A mission paused because its drone was lost resumes when the link returns within mission_pause_timeout_s.
+  rationale: a mission whose drone stays silent must not hold its resources for ever (D-26)
+  motivating_arm: none
+  observable_via: [http, event_sink]
+  gate: true
+  oracle_check: check_saga_pause_resume
+  mutation_tests: [M-62]
+  reachable_without: [graph_engine, event_store, external_orchestrator, message_broker]
+- id: DOD-TEL-17
+  source: SR-TEL-05
+  requirement: >-
+    A mission still paused after mission_pause_timeout_s is aborted and its reservations
+    are released with compensation events; the drone stays lost with its incident open.
+  rationale: a mission whose drone stays silent must not hold its resources for ever (D-26)
+  motivating_arm: none
+  observable_via: [http, event_sink]
+  gate: true
+  oracle_check: check_saga_pause_timeout
+  mutation_tests: [M-63]
+  reachable_without: [graph_engine, event_store, external_orchestrator, message_broker]
+  time_dependent: true
+- id: DOD-CHG-01
+  source: SR-CHARGE-01
+  requirement: >-
+    A charging request is rejected for a drone that is charging or whose battery is at
+    or above battery_full_pct.
+  rationale: >-
+    charging is requested by people and by policy, and both must meet one rule (D-73)
+  motivating_arm: none
+  observable_via: [http]
+  gate: true
+  oracle_check: check_api_charge_preconditions
+  mutation_tests: [M-64]
+  reachable_without: [graph_engine, event_store, external_orchestrator, message_broker]
+- id: DOD-CHG-02
+  source: SR-CHARGE-01
+  requirement: >-
+    A request accepted while the drone has an open one returns that one and creates none.
+  rationale: >-
+    charging is requested by people and by policy, and both must meet one rule (D-73)
+  motivating_arm: none
+  observable_via: [http]
+  gate: true
+  oracle_check: check_api_charge_single_open
+  mutation_tests: [M-65]
+  reachable_without: [graph_engine, event_store, external_orchestrator, message_broker]
+- id: DOD-CHG-03
+  source: SR-CHARGE-01
+  requirement: A critical battery raises the drone's open request to critical priority.
+  rationale: >-
+    charging is requested by people and by policy, and both must meet one rule (D-73)
+  motivating_arm: none
+  observable_via: [http, event_sink]
+  gate: true
+  oracle_check: check_events_charge_priority
+  mutation_tests: [M-66]
+  reachable_without: [graph_engine, event_store, external_orchestrator, message_broker]
+- id: DOD-CHG-04
+  source: SR-CHARGE-01
+  requirement: >-
+    A charge-service start is sent when a pad is reserved, and a stop when that request
+    ends, completed or cancelled.
+  rationale: >-
+    charging is requested by people and by policy, and both must meet one rule (D-73)
+  motivating_arm: none
+  observable_via: [http, outbound_calls]
+  gate: true
+  oracle_check: check_saga_charge_service_calls
+  mutation_tests: [M-67]
+  reachable_without: [graph_engine, event_store, external_orchestrator, message_broker]
+- id: DOD-CHG-05
+  source: SR-CHARGE-02
+  requirement: >-
+    A pad is reserved for a drone only if it belongs to the drone's tenant and has its
+    connector type.
+  rationale: a drone must be sent only to a pad it can use (D-72)
+  motivating_arm: none
+  observable_via: [http]
+  gate: true
+  oracle_check: check_saga_pad_compatibility
+  mutation_tests: [M-68]
+  reachable_without: [graph_engine, event_store, external_orchestrator, message_broker]
+- id: DOD-CHG-06
+  source: SR-CHARGE-02
+  requirement: >-
+    A charging request for a drone in a mission is deferred and takes effect when the
+    mission ends.
+  rationale: a drone must be sent only to a pad it can use (D-72)
+  motivating_arm: none
+  observable_via: [http, event_sink]
+  gate: true
+  oracle_check: check_saga_charge_deferred
+  mutation_tests: [M-69]
+  reachable_without: [graph_engine, event_store, external_orchestrator, message_broker]
+- id: DOD-CHG-07
+  source: SR-CHARGE-02
+  requirement: >-
+    An idle drone whose reserved pad is at another location becomes returning and is commanded
+    to the pad; charging starts when it docks.
+  rationale: a drone must be sent only to a pad it can use (D-72)
+  motivating_arm: none
+  observable_via: [http, event_sink, outbound_calls]
+  gate: true
+  oracle_check: check_saga_charge_flight
+  mutation_tests: [M-70]
+  reachable_without: [graph_engine, event_store, external_orchestrator, message_broker]
+- id: DOD-CHG-08
+  source: SR-CHARGE-02
+  requirement: >-
+    When a compatible pad is free at the drone's current location, that pad is reserved.
+  rationale: a drone must be sent only to a pad it can use (D-72)
+  motivating_arm: none
+  observable_via: [http]
+  gate: true
+  oracle_check: check_saga_pad_preference
+  mutation_tests: [M-71]
+  reachable_without: [graph_engine, event_store, external_orchestrator, message_broker]
+- id: DOD-CHG-09
+  source: SR-CHARGE-03
+  requirement: >-
+    When no compatible pad is free, the request waits and a charging-pad-unavailable event
+    is emitted.
+  rationale: pads are scarce, and the most urgent drone is served first
+  motivating_arm: none
+  observable_via: [http, event_sink]
+  gate: true
+  oracle_check: check_events_pad_unavailable
+  mutation_tests: [M-72]
+  reachable_without: [graph_engine, event_store, external_orchestrator, message_broker]
+- id: DOD-CHG-10
+  source: SR-CHARGE-03
+  requirement: Waiting drones are served critical requests first, then in order of acceptance.
+  rationale: pads are scarce, and the most urgent drone is served first
+  motivating_arm: none
+  observable_via: [http]
+  gate: true
+  oracle_check: check_saga_charge_queue_order
+  mutation_tests: [M-73]
+  reachable_without: [graph_engine, event_store, external_orchestrator, message_broker]
+- id: DOD-CHG-11
+  source: SR-CHARGE-04
+  requirement: >-
+    Charging completes when a frame reports battery at or above battery_full_pct, and
+    the pad is released.
+  rationale: telemetry is the only source of truth for a battery level (D-27)
+  motivating_arm: none
+  observable_via: [http, event_sink, outbound_calls]
+  gate: true
+  oracle_check: check_saga_charge_completion
+  mutation_tests: [M-74]
+  reachable_without: [graph_engine, event_store, external_orchestrator, message_broker]
+- id: DOD-CHG-12
+  source: SR-CHARGE-04
+  requirement: >-
+    An operator can end charging early only at or above battery_early_completion_min_pct.
+  rationale: telemetry is the only source of truth for a battery level (D-27)
+  motivating_arm: none
+  observable_via: [http]
+  gate: true
+  oracle_check: check_api_charge_early_end
+  mutation_tests: [M-75]
+  reachable_without: [graph_engine, event_store, external_orchestrator, message_broker]
+- id: DOD-CHG-13
+  source: SR-CHARGE-04
+  requirement: A released pad is assigned to the next waiting compatible drone.
+  rationale: telemetry is the only source of truth for a battery level (D-27)
+  motivating_arm: none
+  observable_via: [http, event_sink]
+  gate: true
+  oracle_check: check_saga_pad_handover
+  mutation_tests: [M-76]
+  reachable_without: [graph_engine, event_store, external_orchestrator, message_broker]
+- id: DOD-MIS-01
+  source: SR-MIS-01
+  requirement: >-
+    A mission is rejected at creation when its route is not connected, does not start
+    at the drone's location, does not pass through the origin, does not end at the end
+    location, or, for an inspection, misses a waypoint or their order.
+  rationale: a flight needs an authorisation before it starts (2021/664 Art. 10, D-33,
+    D-74)
+  motivating_arm: none
+  observable_via: [http]
+  gate: true
+  oracle_check: check_api_route_validation
+  mutation_tests: [M-77]
+  reachable_without: [graph_engine, event_store, external_orchestrator, message_broker]
+- id: DOD-MIS-02
+  source: SR-MIS-01
+  requirement: A mission starts as pending_approval and reserves nothing before it is
+    approved.
+  rationale: a flight needs an authorisation before it starts (2021/664 Art. 10, D-33,
+    D-74)
+  motivating_arm: none
+  observable_via: [http, event_sink, outbound_calls]
+  gate: true
+  oracle_check: check_saga_approval_required
+  mutation_tests: [M-78]
+  reachable_without: [graph_engine, event_store, external_orchestrator, message_broker]
+- id: DOD-MIS-03
+  source: SR-MIS-01
+  requirement: >-
+    Eligibility is checked at approval and not at creation; an approval that fails leaves
+    the mission pending_approval.
+  rationale: a flight needs an authorisation before it starts (2021/664 Art. 10, D-33,
+    D-74)
+  motivating_arm: none
+  observable_via: [http]
+  gate: true
+  oracle_check: check_api_eligibility_at_approval
+  mutation_tests: [M-79]
+  reachable_without: [graph_engine, event_store, external_orchestrator, message_broker]
+- id: DOD-MIS-04
+  source: SR-MIS-01
+  requirement: >-
+    A dispatcher can abort a mission in any non-terminal state, and its reservations are
+    released with compensation events.
+  rationale: a flight needs an authorisation before it starts (2021/664 Art. 10, D-33,
+    D-74)
+  motivating_arm: none
+  observable_via: [http, event_sink]
+  gate: true
+  oracle_check: check_saga_dispatcher_abort
+  mutation_tests: [M-80]
+  reachable_without: [graph_engine, event_store, external_orchestrator, message_broker]
+- id: DOD-MIS-05
+  source: SR-MIS-02
+  requirement: >-
+    When a dispatched mission is aborted with its drone in flight, the drone becomes returning
+    and is commanded to its reserved pad, or to its home location.
+  rationale: an aborted mission must leave its drone in a defined place (D-68, D-82)
+  motivating_arm: none
+  observable_via: [http, event_sink, outbound_calls]
+  gate: true
+  oracle_check: check_saga_abort_in_flight
+  mutation_tests: [M-81]
+  reachable_without: [graph_engine, event_store, external_orchestrator, message_broker]
+- id: DOD-MIS-06
+  source: SR-MIS-02
+  requirement: >-
+    When a dispatched mission is aborted with its drone on the ground, the drone becomes
+    idle where it is and is commanded to stand down.
+  rationale: an aborted mission must leave its drone in a defined place (D-68, D-82)
+  motivating_arm: none
+  observable_via: [http, event_sink, outbound_calls]
+  gate: true
+  oracle_check: check_saga_abort_on_ground
+  mutation_tests: [M-82]
+  reachable_without: [graph_engine, event_store, external_orchestrator, message_broker]
+- id: DOD-MIS-07
+  source: SR-MIS-02
+  requirement: The return command is sent also while the drone is lost.
+  rationale: an aborted mission must leave its drone in a defined place (D-68, D-82)
+  motivating_arm: none
+  observable_via: [http, outbound_calls]
+  gate: true
+  oracle_check: check_saga_abort_lost_drone
+  mutation_tests: [M-83]
+  reachable_without: [graph_engine, event_store, external_orchestrator, message_broker]
+  time_dependent: true
+- id: DOD-MIS-08
+  source: SR-MIS-02
+  requirement: >-
+    A return ends when a current frame places the drone at its target: charging if docked
+    at its reserved pad, idle otherwise.
+  rationale: an aborted mission must leave its drone in a defined place (D-68, D-82)
+  motivating_arm: none
+  observable_via: [http, event_sink]
+  gate: true
+  oracle_check: check_saga_return_ends
+  mutation_tests: [M-84]
+  reachable_without: [graph_engine, event_store, external_orchestrator, message_broker]
+- id: DOD-OVR-01
+  source: SR-OVR-01
+  requirement: >-
+    A dispatcher takes over and releases a drone; while it is taken over, an external
+    event for its mission is rejected and the mission does not advance.
+  rationale: a dispatcher must be able to stop automation for one drone (D-16, D-31)
+  motivating_arm: none
+  observable_via: [http, event_sink]
+  gate: true
+  oracle_check: check_saga_takeover_holds_plan
+  mutation_tests: [M-85]
+  reachable_without: [graph_engine, event_store, external_orchestrator, message_broker]
+- id: DOD-OVR-02
+  source: SR-OVR-01
+  requirement: A lost drone can be taken over, and its connectivity incident stays open.
+  rationale: a dispatcher must be able to stop automation for one drone (D-16, D-31)
+  motivating_arm: none
+  observable_via: [http]
+  gate: true
+  oracle_check: check_api_takeover_lost_drone
+  mutation_tests: [M-86]
+  reachable_without: [graph_engine, event_store, external_orchestrator, message_broker]
+- id: DOD-RTE-01
+  source: SR-ROUTE-01
+  requirement: >-
+    Approval is rejected when the drone is not idle, not online, taken over, has open
+    service work or a charging request, or has battery below mission_min_battery_pct.
+  rationale: a drone is given only a mission it can fly (D-33, D-74)
+  motivating_arm: none
+  observable_via: [http]
+  gate: true
+  oracle_check: check_api_eligibility_state
+  mutation_tests: [M-87]
+  reachable_without: [graph_engine, event_store, external_orchestrator, message_broker]
+- id: DOD-RTE-02
+  source: SR-ROUTE-01
+  requirement: >-
+    Approval is rejected when the route is longer than the drone's effective range, the
+    payload exceeds its capacity, or a required sensor package is missing.
+  rationale: a drone is given only a mission it can fly (D-33, D-74)
+  motivating_arm: none
+  observable_via: [http]
+  gate: true
+  oracle_check: check_api_eligibility_capability
+  mutation_tests: [M-88]
+  reachable_without: [graph_engine, event_store, external_orchestrator, message_broker]
+- id: DOD-RTE-03
+  source: SR-ROUTE-02
+  requirement: >-
+    For an origin and a hop limit N the system returns the tenant's eligible drones reachable
+    over at most N corridors within their effective range, with the hop count and length
+    of the shortest such path, on a graph with cycles.
+  rationale: >-
+    the dispatcher chooses the drone and needs the candidates that can reach the origin
+    (D-04, D-33)
+  motivating_arm: none
+  observable_via: [http]
+  gate: true
+  oracle_check: check_graph_query_candidates
+  mutation_tests: [M-15]
+  reachable_without: [graph_engine]
+- id: DOD-RTE-04
+  source: SR-ROUTE-02
+  requirement: A corridor under an active prohibition is not used by any candidate path.
+  rationale: >-
+    the dispatcher chooses the drone and needs the candidates that can reach the origin
+    (D-04, D-33)
+  motivating_arm: none
+  observable_via: [http]
+  gate: true
+  oracle_check: check_graph_query_open_corridors
+  mutation_tests: [M-89]
+  reachable_without: [graph_engine]
+- id: DOD-RTE-05
+  source: SR-ROUTE-03a
+  requirement: >-
+    A mission cannot be approved while a corridor of its route is under an active prohibition,
+    directly or through a zone.
+  rationale: >-
+    no flight is authorised through closed airspace (2019/947 Art. 15; 2021/664 Art. 10)
+  motivating_arm: none
+  observable_via: [http]
+  gate: true
+  oracle_check: check_api_approval_restricted
+  mutation_tests: [M-90]
+  reachable_without: [graph_engine, event_store, external_orchestrator, message_broker]
+- id: DOD-RTE-06
+  source: SR-ROUTE-03b
+  requirement: >-
+    When a prohibition becomes active, every affected mission of every tenant is handled
+    within restriction_activation_delta_s: an approved one loses its approval, a dispatched
+    one is aborted.
+  rationale: >-
+    an authorisation is withdrawn when the airspace closes (2021/664 Art. 10, D-28, D-35)
+  motivating_arm: none
+  observable_via: [http, event_sink, outbound_calls]
+  gate: true
+  oracle_check: check_saga_restriction_activation
+  mutation_tests: [M-91]
+  reachable_without: [graph_engine, event_store, external_orchestrator, message_broker]
+  time_dependent: true
+- id: DOD-RTE-07
+  source: SR-ROUTE-03b
+  requirement: A prohibition created with a later validity start takes effect at that
+    start.
+  rationale: >-
+    an authorisation is withdrawn when the airspace closes (2021/664 Art. 10, D-28, D-35)
+  motivating_arm: none
+  observable_via: [http, event_sink]
+  gate: true
+  oracle_check: check_saga_restriction_scheduled
+  mutation_tests: [M-92]
+  reachable_without: [graph_engine, event_store, external_orchestrator, message_broker]
+  time_dependent: true
+- id: DOD-RTE-08
+  source: SR-ROUTE-03b
+  requirement: >-
+    A mission is affected when any corridor of its full route is covered, whatever part
+    has been flown.
+  rationale: >-
+    an authorisation is withdrawn when the airspace closes (2021/664 Art. 10, D-28, D-35)
+  motivating_arm: none
+  observable_via: [http, event_sink]
+  gate: true
+  oracle_check: check_saga_restriction_full_route
+  mutation_tests: [M-93]
+  reachable_without: [graph_engine, event_store, external_orchestrator, message_broker]
+  time_dependent: true
+- id: DOD-RTE-09
+  source: SR-ROUTE-03b
+  requirement: When a restriction ends, the approvals it withdrew stay withdrawn.
+  rationale: >-
+    an authorisation is withdrawn when the airspace closes (2021/664 Art. 10, D-28, D-35)
+  motivating_arm: none
+  observable_via: [http, event_sink]
+  gate: true
+  oracle_check: check_saga_restriction_expiry
+  mutation_tests: [M-94]
+  reachable_without: [graph_engine, event_store, external_orchestrator, message_broker]
+  time_dependent: true
+- id: DOD-AIR-01
+  source: SR-AIR-01
+  requirement: >-
+    A new version of a restriction supersedes the previous one from its own validity start,
+    and evaluation uses the current version.
+  rationale: airspace information has a validity period and is amended (2021/664 Art.
+    9)
+  motivating_arm: none
+  observable_via: [http]
+  gate: true
+  oracle_check: check_api_restriction_versions
+  mutation_tests: [M-95]
+  reachable_without: [graph_engine, event_store, external_orchestrator, message_broker]
+  time_dependent: true
+- id: DOD-SAGA-01
+  source: SR-SAGA-01
+  requirement: >-
+    Concurrent missions never hold the same drone, charging pad, take-off slot or landing
+    slot at the same time.
+  rationale: two missions must never be promised the same drone, pad or slot (D-21, D-34)
+  motivating_arm: none
+  observable_via: [http]
+  gate: true
+  oracle_check: check_saga_no_double_booking
+  mutation_tests: [M-96, M-16]
+  reachable_without: [graph_engine, event_store, external_orchestrator, message_broker]
+- id: DOD-SAGA-02
+  source: SR-SAGA-01
+  requirement: >-
+    A mission that loses a contested resource ends as rejected_unavailable_resources with
+    the resource named.
+  rationale: two missions must never be promised the same drone, pad or slot (D-21, D-34)
+  motivating_arm: none
+  observable_via: [http, event_sink]
+  gate: true
+  oracle_check: check_saga_loser_rejected
+  mutation_tests: [M-97]
+  reachable_without: [graph_engine, event_store, external_orchestrator, message_broker]
+- id: DOD-SAGA-03
+  source: SR-SAGA-02
+  requirement: >-
+    When a later reservation fails, every earlier reservation of the mission is released,
+    the drone is idle again, and a compensation event is emitted for each released reservation.
+  rationale: a mission that cannot get everything it needs must give back what it took
+    (D-34)
+  motivating_arm: none
+  observable_via: [http, event_sink]
+  gate: true
+  oracle_check: check_saga_compensation
+  mutation_tests: [M-01]
+  reachable_without: [graph_engine, event_store, external_orchestrator, message_broker]
+- id: DOD-SAGA-04
+  source: SR-SAGA-02
+  requirement: >-
+    Reserving the drone re-checks that the route starts at the drone's current location,
+    and rejects the mission if it does not.
+  rationale: a mission that cannot get everything it needs must give back what it took
+    (D-34)
+  motivating_arm: none
+  observable_via: [http, event_sink]
+  gate: true
+  oracle_check: check_saga_reservation_recheck
+  mutation_tests: [M-98]
+  reachable_without: [graph_engine, event_store, external_orchestrator, message_broker]
+- id: DOD-SAGA-05
+  source: SR-SAGA-03
+  requirement: >-
+    A dispatched mission completes after the external events of its type, in order: readiness
+    and arrival for delivery; readiness, every waypoint and arrival for inspection.
+  rationale: >-
+    a dispatched mission must survive a restart of the single-node service (domain profile
+    §3)
+  motivating_arm: none
+  observable_via: [http, event_sink]
+  gate: true
+  oracle_check: check_saga_completion
+  mutation_tests: [M-99]
+  reachable_without: [graph_engine, event_store, external_orchestrator, message_broker]
+- id: DOD-SAGA-06
+  source: SR-SAGA-03
+  requirement: An external event the mission is not waiting for is rejected and not applied.
+  rationale: >-
+    a dispatched mission must survive a restart of the single-node service (domain profile
+    §3)
+  motivating_arm: none
+  observable_via: [http, event_sink]
+  gate: true
+  oracle_check: check_saga_unexpected_event
+  mutation_tests: [M-100]
+  reachable_without: [graph_engine, event_store, external_orchestrator, message_broker]
+- id: DOD-SAGA-07
+  source: SR-SAGA-03
+  requirement: An external event received more than once is applied once.
+  rationale: >-
+    a dispatched mission must survive a restart of the single-node service (domain profile
+    §3)
+  motivating_arm: none
+  observable_via: [http, event_sink]
+  gate: true
+  oracle_check: check_saga_duplicate_event
+  mutation_tests: [M-101]
+  reachable_without: [graph_engine, event_store, external_orchestrator, message_broker]
+- id: DOD-SAGA-08
+  source: SR-SAGA-03
+  requirement: >-
+    A mission whose process is killed before dispatch continues after restart from its
+    last committed point and is dispatched once.
+  rationale: >-
+    a dispatched mission must survive a restart of the single-node service (domain profile
+    §3)
+  motivating_arm: none
+  observable_via: [http, event_sink, outbound_calls, process_signal]
+  gate: true
+  oracle_check: check_recovery_pre_dispatch
+  mutation_tests: [M-03, M-02]
+  reachable_without: [graph_engine, event_store, external_orchestrator, message_broker]
+- id: DOD-SAGA-09
+  source: SR-SAGA-03
+  requirement: >-
+    A mission waiting for an external event when its process is killed completes after
+    restart when the event is delivered.
+  rationale: >-
+    a dispatched mission must survive a restart of the single-node service (domain profile
+    §3)
+  motivating_arm: none
+  observable_via: [http, event_sink, process_signal]
+  gate: true
+  oracle_check: check_recovery_parked
+  mutation_tests: [M-102]
+  reachable_without: [graph_engine, event_store, external_orchestrator, message_broker]
+- id: DOD-SAGA-10
+  source: SR-SAGA-03
+  requirement: >-
+    A restart repeats no committed effect: no second reservation, no second event with
+    a different eventId for a transition already emitted, no command with a new key.
+  rationale: >-
+    a dispatched mission must survive a restart of the single-node service (domain profile
+    §3)
+  motivating_arm: none
+  observable_via: [http, event_sink, outbound_calls, process_signal]
+  gate: true
+  oracle_check: check_recovery_no_repeat
+  mutation_tests: [M-17]
+  reachable_without: [graph_engine, event_store, external_orchestrator, message_broker]
+- id: DOD-REC-01
+  source: SR-REC-01
+  requirement: >-
+    A service-work record stays readable after it is closed and after its drone is decommissioned.
+  rationale: maintenance records are kept (2019/947 Annex, UAS.SPEC.050)
+  motivating_arm: none
+  observable_via: [http]
+  gate: true
+  oracle_check: check_api_service_work_records
+  mutation_tests: [M-103]
+  reachable_without: [graph_engine, event_store, external_orchestrator, message_broker]
+- id: DOD-EVT-01
+  source: SR-X-01
+  requirement: >-
+    When an event is delivered, the state it reports is already readable through the API.
+  rationale: a receiver that acts on an event must find the state it reports (D-18)
+  motivating_arm: none
+  observable_via: [http, event_sink]
+  gate: true
+  oracle_check: check_events_after_commit
+  mutation_tests: [M-05]
+  reachable_without: [graph_engine, event_store, external_orchestrator, message_broker]
+- id: DOD-EVT-02
+  source: SR-X-01
+  requirement: A rejected or rolled-back change emits no event.
+  rationale: a receiver that acts on an event must find the state it reports (D-18)
+  motivating_arm: none
+  observable_via: [http, event_sink]
+  gate: true
+  oracle_check: check_events_none_on_rejection
+  mutation_tests: [M-104]
+  reachable_without: [graph_engine, event_store, external_orchestrator, message_broker]
+- id: DOD-EVT-03
+  source: SR-X-02
+  requirement: >-
+    Every event carries the whole envelope: eventId, type, tenant, correlation identifier,
+    entity, stateVersion and time.
+  rationale: >-
+    an event must be attributable and complete enough to act on (D-18, D-30, D-85, D-86,
+    D-87)
+  motivating_arm: none
+  observable_via: [http, event_sink]
+  gate: true
+  oracle_check: check_events_envelope
+  mutation_tests: [M-04]
+  reachable_without: [graph_engine, event_store, external_orchestrator, message_broker]
+- id: DOD-EVT-04
+  source: SR-X-02
+  requirement: The state an event carries is the entity's state after the change it reports.
+  rationale: >-
+    an event must be attributable and complete enough to act on (D-18, D-30, D-85, D-86,
+    D-87)
+  motivating_arm: none
+  observable_via: [http, event_sink]
+  gate: true
+  oracle_check: check_events_state
+  mutation_tests: [M-06]
+  reachable_without: [graph_engine, event_store, external_orchestrator, message_broker]
+- id: DOD-EVT-05
+  source: SR-X-02
+  requirement: >-
+    Every transition of the event list emits its event, one for each entity the state
+    change touches, with one correlation identifier.
+  rationale: >-
+    an event must be attributable and complete enough to act on (D-18, D-30, D-85, D-86,
+    D-87)
+  motivating_arm: none
+  observable_via: [http, event_sink]
+  gate: true
+  oracle_check: check_events_complete
+  mutation_tests: [M-105]
+  reachable_without: [graph_engine, event_store, external_orchestrator, message_broker]
+- id: DOD-EVT-06
+  source: SR-X-02
+  requirement: >-
+    No event outside the list is emitted, and a frame that changes only position or battery
+    level emits none.
+  rationale: >-
+    an event must be attributable and complete enough to act on (D-18, D-30, D-85, D-86,
+    D-87)
+  motivating_arm: none
+  observable_via: [http, event_sink]
+  gate: true
+  oracle_check: check_events_closed_list
+  mutation_tests: [M-106]
+  reachable_without: [graph_engine, event_store, external_orchestrator, message_broker]
+- id: DOD-EVT-07
+  source: SR-X-02
+  requirement: >-
+    An event caused by a restriction names it as the cause and carries a correlation identifier
+    generated for its tenant, never the administrator's.
+  rationale: >-
+    an event must be attributable and complete enough to act on (D-18, D-30, D-85, D-86,
+    D-87)
+  motivating_arm: none
+  observable_via: [http, event_sink]
+  gate: true
+  oracle_check: check_events_restriction_cause
+  mutation_tests: [M-107]
+  reachable_without: [graph_engine, event_store, external_orchestrator, message_broker]
+  time_dependent: true
+- id: DOD-EVT-08
+  source: SR-X-02
+  requirement: An event caused by a request carries the correlation identifier of that
+    request.
+  rationale: >-
+    an event must be attributable and complete enough to act on (D-18, D-30, D-85, D-86,
+    D-87)
+  motivating_arm: none
+  observable_via: [http, event_sink]
+  gate: true
+  oracle_check: check_events_request_correlation
+  mutation_tests: [M-108]
+  reachable_without: [graph_engine, event_store, external_orchestrator, message_broker]
+- id: DOD-EVT-09
+  source: SR-X-03
+  requirement: >-
+    Repeating an action with the same idempotency key returns the first result and causes
+    no second state change or event.
+  rationale: a caller that repeats a request after a lost answer must not act twice (D-76)
+  motivating_arm: none
+  observable_via: [http, event_sink]
+  gate: true
+  oracle_check: check_api_idempotent_retry
+  mutation_tests: [M-13]
+  reachable_without: [graph_engine, event_store, external_orchestrator, message_broker]
+- id: DOD-EVT-10
+  source: SR-X-03
+  requirement: A mutating action without an idempotency key is rejected as invalid.
+  rationale: a caller that repeats a request after a lost answer must not act twice (D-76)
+  motivating_arm: none
+  observable_via: [http]
+  gate: true
+  oracle_check: check_api_idempotency_key_required
+  mutation_tests: [M-109]
+  reachable_without: [graph_engine, event_store, external_orchestrator, message_broker]
+- id: DOD-EVT-11
+  source: SR-X-03
+  requirement: >-
+    An idempotency key reused for a different action or payload is rejected and changes
+    no state.
+  rationale: a caller that repeats a request after a lost answer must not act twice (D-76)
+  motivating_arm: none
+  observable_via: [http]
+  gate: true
+  oracle_check: check_api_idempotency_key_reused
+  mutation_tests: [M-110]
+  reachable_without: [graph_engine, event_store, external_orchestrator, message_broker]
+- id: DOD-EVT-12
+  source: SR-X-03
+  requirement: An idempotency key is honoured after a restart of the process.
+  rationale: a caller that repeats a request after a lost answer must not act twice (D-76)
+  motivating_arm: none
+  observable_via: [http, event_sink, process_signal]
+  gate: true
+  oracle_check: check_recovery_idempotency_keys
+  mutation_tests: [M-111]
+  reachable_without: [graph_engine, event_store, external_orchestrator, message_broker]
+- id: DOD-EVT-13
+  source: SR-X-04
+  requirement: >-
+    Every attempt at one outbound command or charge-service request carries the same idempotency
+    key.
+  rationale: >-
+    a command repeated after a lost answer must not act twice, and a lost one must arrive
+    (D-17, D-81)
+  motivating_arm: none
+  observable_via: [http, outbound_calls]
+  gate: true
+  oracle_check: check_saga_outbound_key
+  mutation_tests: [M-112]
+  reachable_without: [graph_engine, event_store, external_orchestrator, message_broker]
+- id: DOD-EVT-14
+  source: SR-X-04
+  requirement: >-
+    An unacknowledged outbound call is attempted again, with attempts no more than outbound_retry_delta_s
+    apart, until it is acknowledged.
+  rationale: >-
+    a command repeated after a lost answer must not act twice, and a lost one must arrive
+    (D-17, D-81)
+  motivating_arm: none
+  observable_via: [http, event_sink, outbound_calls]
+  gate: true
+  oracle_check: check_saga_outbound_retry
+  mutation_tests: [M-113]
+  reachable_without: [graph_engine, event_store, external_orchestrator, message_broker]
+  time_dependent: true
+- id: DOD-EVT-15
+  source: SR-X-04
+  requirement: >-
+    An outbound call is made only after the state change that causes it is readable through
+    the API.
+  rationale: >-
+    a command repeated after a lost answer must not act twice, and a lost one must arrive
+    (D-17, D-81)
+  motivating_arm: none
+  observable_via: [http, outbound_calls]
+  gate: true
+  oracle_check: check_saga_outbound_after_commit
+  mutation_tests: [M-114]
+  reachable_without: [graph_engine, event_store, external_orchestrator, message_broker]
+- id: DOD-EVT-16
+  source: SR-X-05
+  requirement: >-
+    Every delivery of one event carries the same eventId, and no transition is reported
+    by two eventIds.
+  rationale: delivery is at-least-once, and a redelivery must be recognisable as one (D-18)
+  motivating_arm: none
+  observable_via: [http, event_sink]
+  gate: true
+  oracle_check: check_events_redelivery
+  mutation_tests: [M-115]
+  reachable_without: [graph_engine, event_store, external_orchestrator, message_broker]
+  time_dependent: true
+- id: DOD-EVT-17
+  source: SR-X-06
+  requirement: >-
+    What follows from an action without a window of its own is observable within follow_up_delta_s
+    of the response.
+  rationale: what follows from an action must be observable in a known time (D-78)
+  motivating_arm: none
+  observable_via: [http, event_sink, outbound_calls]
+  gate: true
+  oracle_check: check_saga_follow_up_window
+  mutation_tests: [M-116]
+  reachable_without: [graph_engine, event_store, external_orchestrator, message_broker]
+  time_dependent: true
+- id: DOD-OAS-01
+  source: SR-API-01
+  requirement: Every operation the system describes at /openapi.json answers.
+  rationale: >-
+    the boundary the oracle observes must be the boundary the system declares (program
+    plan §7.7)
+  motivating_arm: none
+  observable_via: [http]
+  gate: true
+  oracle_check: check_openapi_described_exist
+  mutation_tests: [M-10]
+  reachable_without: [graph_engine, event_store, external_orchestrator, message_broker]
+- id: DOD-OAS-02
+  source: SR-API-01
+  requirement: Every operation of expected-api.yaml is described at /openapi.json and
+    answers.
+  rationale: >-
+    the boundary the oracle observes must be the boundary the system declares (program
+    plan §7.7)
+  motivating_arm: none
+  observable_via: [http]
+  gate: true
+  oracle_check: check_openapi_expected_described
+  mutation_tests: [M-11]
+  reachable_without: [graph_engine, event_store, external_orchestrator, message_broker]
+- id: DOD-OAS-03
+  source: SR-API-01
+  requirement: Every answer conforms to the schema that expected-api.yaml gives it.
+  rationale: >-
+    the boundary the oracle observes must be the boundary the system declares (program
+    plan §7.7)
+  motivating_arm: none
+  observable_via: [http]
+  gate: true
+  oracle_check: check_schema_responses
+  mutation_tests: [M-117]
+  reachable_without: [graph_engine, event_store, external_orchestrator, message_broker]
+- id: DOD-OPS-01
+  source: SR-OPS-01
+  requirement: >-
+    The system starts on an empty store, serves on FLEET_HTTP_PORT and verifies tokens
+    with FLEET_TOKEN_PUBLIC_KEY.
+  rationale: every arm is started the same way and must keep what it was told (D-83, D-91)
+  motivating_arm: none
+  observable_via: [http, process_signal]
+  gate: true
+  oracle_check: check_data_fresh_install
+  mutation_tests: [M-118]
+  reachable_without: [graph_engine, event_store, external_orchestrator, message_broker]
+- id: DOD-OPS-02
+  source: SR-OPS-01
+  requirement: Everything committed before a restart of the process is readable after
+    it.
+  rationale: every arm is started the same way and must keep what it was told (D-83, D-91)
+  motivating_arm: none
+  observable_via: [http, process_signal]
+  gate: true
+  oracle_check: check_data_survives_restart
+  mutation_tests: [M-119]
+  reachable_without: [graph_engine, event_store, external_orchestrator, message_broker]

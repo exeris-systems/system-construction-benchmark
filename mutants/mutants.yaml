@@ -1,0 +1,369 @@
+status: draft
+purpose: >-
+  The defects the oracle must catch (program plan §4.5). Each mutant is one reference
+  implementation with one defect, and the gates listed must fail on it. The builds are
+  written in the mutation-suite step of the Phase 1 plan; this file is the list they are
+  written from. It is never shown to an agent (D-09).
+mutants:
+- id: M-01
+  defect: saga completes but does not compensate
+  gates: [DOD-SAGA-03]
+- id: M-02
+  defect: checkpoint written after ACK instead of before
+  gates: [DOD-SAGA-08]
+- id: M-03
+  defect: restart resumes the workflow from the beginning, not from the checkpoint
+  gates: [DOD-SAGA-08]
+- id: M-04
+  defect: event emitted without a correlation id
+  gates: [DOD-EVT-03]
+- id: M-05
+  defect: event emitted before the transaction commits
+  gates: [DOD-EVT-01]
+- id: M-06
+  defect: event payload matches the schema but carries stale state
+  gates: [DOD-EVT-04]
+- id: M-07
+  defect: migration V1→V2 loses rows
+  gates: []
+  note: migration between contract versions is gated in the change phase (D-91)
+- id: M-08
+  defect: validation returns 200 for an invalid payload
+  gates: [DOD-VAL-01]
+- id: M-09
+  defect: pagination loses a record at a page boundary
+  gates: [DOD-QRY-03]
+- id: M-10
+  defect: OpenAPI describes an endpoint that does not exist
+  gates: [DOD-OAS-01]
+- id: M-11
+  defect: an endpoint exists but is missing from OpenAPI
+  gates: [DOD-OAS-02]
+- id: M-12
+  defect: tenant isolation leaks under a filtered query
+  gates: [DOD-TEN-02]
+- id: M-13
+  defect: a domain action is not idempotent on retry
+  gates: [DOD-EVT-09]
+- id: M-14
+  defect: UI shows stale state after an event
+  gates: []
+  note: UI gates are written with the UI requirements (D-90)
+- id: M-15
+  defect: >-
+    transitive query loses a path of length N, or loops on a cycle in the corridor graph
+  gates: [DOD-RTE-03]
+- id: M-16
+  defect: empty database reported as PASS
+  gates: [DOD-SAGA-01]
+- id: M-17
+  defect: outbound command retried without its idempotency key causes a second dispatch
+  gates: [DOD-SAGA-10]
+- id: M-18
+  defect: frames after a drone restart (new device session) rejected as stale
+  gates: [DOD-TEL-02]
+- id: M-19
+  defect: restriction fan-out exposes another tenant's incidents or events
+  gates: [DOD-TEN-09]
+- id: M-20
+  defect: a registered drone is read back without its sensor packages
+  gates: [DOD-REG-01]
+- id: M-21
+  defect: a registered pad is read back with another connector type
+  gates: [DOD-REG-02]
+- id: M-22
+  defect: a newly registered drone is reported online
+  gates: [DOD-REG-03]
+- id: M-23
+  defect: a drone is updated while it is charging
+  gates: [DOD-REG-04]
+- id: M-24
+  defect: a returning drone is decommissioned
+  gates: [DOD-REG-05]
+- id: M-25
+  defect: a pad is decommissioned while a drone is assigned to it
+  gates: [DOD-REG-06]
+- id: M-26
+  defect: a decommissioned drone keeps its pad reserved
+  gates: [DOD-REG-07]
+- id: M-27
+  defect: the state filter of the incident list is ignored
+  gates: [DOD-QRY-01]
+- id: M-28
+  defect: a descending sort returns ascending order
+  gates: [DOD-QRY-02]
+- id: M-29
+  defect: a validation error names only the first invalid field
+  gates: [DOD-VAL-02]
+- id: M-30
+  defect: a drone is registered with an unknown home location
+  gates: [DOD-VAL-03]
+- id: M-31
+  defect: another tenant's drone is readable by its identifier
+  gates: [DOD-TEN-01]
+- id: M-32
+  defect: an operator approves a mission
+  gates: [DOD-TEN-03]
+- id: M-33
+  defect: the platform administrator naming a tenant's drone is answered forbidden
+  gates: [DOD-TEN-04]
+- id: M-34
+  defect: a frame for another tenant's drone is processed
+  gates: [DOD-TEN-05]
+- id: M-35
+  defect: the token's signature is not verified
+  gates: [DOD-TEN-06]
+- id: M-36
+  defect: an expired token is accepted
+  gates: [DOD-TEN-07]
+- id: M-37
+  defect: the impact counts aborted missions and omits withdrawn approvals
+  gates: [DOD-TEN-08]
+- id: M-38
+  defect: a charging request is accepted for a lost drone
+  gates: [DOD-INV-01]
+- id: M-39
+  defect: a charging request is rejected for a degraded drone
+  gates: [DOD-INV-02]
+- id: M-40
+  defect: a pad stays assigned after its drone undocks
+  gates: [DOD-INV-03]
+- id: M-41
+  defect: a charging request is accepted for a decommissioned drone
+  gates: [DOD-INV-04]
+- id: M-42
+  defect: a frame changes the battery level of a decommissioned drone
+  gates: [DOD-INV-05]
+- id: M-43
+  defect: a restriction leaves the mission of a taken-over drone running
+  gates: [DOD-INV-06]
+- id: M-44
+  defect: a critical battery is ignored while the drone is taken over
+  gates: [DOD-INV-07]
+- id: M-45
+  defect: a low battery ends the mission of the drone
+  gates: [DOD-INV-08]
+- id: M-46
+  defect: a mission is approved for a drone with open service work
+  gates: [DOD-INV-09]
+- id: M-47
+  defect: a drone with open service work is commanded to a pad at another location
+  gates: [DOD-INV-10]
+- id: M-48
+  defect: a late frame overwrites the current battery level
+  gates: [DOD-TEL-01]
+- id: M-49
+  defect: a duplicate frame is stored twice in the history
+  gates: [DOD-TEL-03]
+- id: M-50
+  defect: frames are ordered by their device timestamp
+  gates: [DOD-TEL-04]
+- id: M-51
+  defect: the connectivity incident stays open after the link is restored
+  gates: [DOD-TEL-05]
+- id: M-52
+  defect: >-
+    a degraded drone becomes online as soon as its loss window is below degraded_gap_ratio
+  gates: [DOD-TEL-06]
+- id: M-53
+  defect: the loss window of the previous session is kept after a restart of the drone
+  gates: [DOD-TEL-07]
+- id: M-54
+  defect: an online drone never becomes degraded
+  gates: [DOD-TEL-08]
+- id: M-55
+  defect: a late frame triggers an evaluation of the loss window
+  gates: [DOD-TEL-09]
+- id: M-56
+  defect: a silent drone is never reported lost
+  gates: [DOD-TEL-10]
+- id: M-57
+  defect: a docked drone becomes lost by silence
+  gates: [DOD-TEL-11]
+- id: M-58
+  defect: a low-battery event is emitted for every frame below the threshold
+  gates: [DOD-TEL-12]
+- id: M-59
+  defect: a critical battery starts a return and leaves the mission running
+  gates: [DOD-TEL-13]
+- id: M-60
+  defect: an emergency return targets a pad of another connector type
+  gates: [DOD-TEL-14]
+- id: M-61
+  defect: a critical-battery incident is never closed
+  gates: [DOD-TEL-15]
+- id: M-62
+  defect: a paused mission stays paused after the link returns
+  gates: [DOD-TEL-16]
+- id: M-63
+  defect: a paused mission is never aborted
+  gates: [DOD-TEL-17]
+- id: M-64
+  defect: a charging request is accepted at a full battery
+  gates: [DOD-CHG-01]
+- id: M-65
+  defect: a second open charging request is created for one drone
+  gates: [DOD-CHG-02]
+- id: M-66
+  defect: an open request keeps normal priority at a critical battery
+  gates: [DOD-CHG-03]
+- id: M-67
+  defect: no stop is sent when charging completes
+  gates: [DOD-CHG-04]
+- id: M-68
+  defect: a pad of another connector type is reserved
+  gates: [DOD-CHG-05]
+- id: M-69
+  defect: a charging request ends the mission of the drone
+  gates: [DOD-CHG-06]
+- id: M-70
+  defect: a drone is reported charging before it docks
+  gates: [DOD-CHG-07]
+- id: M-71
+  defect: a pad at another location is reserved while one is free where the drone stands
+  gates: [DOD-CHG-08]
+- id: M-72
+  defect: a waiting request emits no charging-pad-unavailable event
+  gates: [DOD-CHG-09]
+- id: M-73
+  defect: waiting drones are served in order of acceptance whatever their priority
+  gates: [DOD-CHG-10]
+- id: M-74
+  defect: charging never completes on telemetry
+  gates: [DOD-CHG-11]
+- id: M-75
+  defect: charging is ended early at any battery level
+  gates: [DOD-CHG-12]
+- id: M-76
+  defect: a released pad stays free while a compatible drone waits
+  gates: [DOD-CHG-13]
+- id: M-77
+  defect: a mission is created with a route whose corridors do not connect
+  gates: [DOD-MIS-01]
+- id: M-78
+  defect: a mission is dispatched without approval
+  gates: [DOD-MIS-02]
+- id: M-79
+  defect: a mission cannot be created for a drone that is charging
+  gates: [DOD-MIS-03]
+- id: M-80
+  defect: an aborted mission keeps its landing slot
+  gates: [DOD-MIS-04]
+- id: M-81
+  defect: no return command is sent when a mission is aborted in flight
+  gates: [DOD-MIS-05]
+- id: M-82
+  defect: a drone on the ground is sent home when its mission is aborted
+  gates: [DOD-MIS-06]
+- id: M-83
+  defect: no return command is sent to a lost drone
+  gates: [DOD-MIS-07]
+- id: M-84
+  defect: a drone stays returning after it reaches its target
+  gates: [DOD-MIS-08]
+- id: M-85
+  defect: a mission advances on an external event while its drone is taken over
+  gates: [DOD-OVR-01]
+- id: M-86
+  defect: taking over a lost drone is rejected
+  gates: [DOD-OVR-02]
+- id: M-87
+  defect: a mission is approved for a drone below mission_min_battery_pct
+  gates: [DOD-RTE-01]
+- id: M-88
+  defect: a mission is approved with a route longer than the drone's effective range
+  gates: [DOD-RTE-02]
+- id: M-89
+  defect: a candidate path uses a corridor under an active prohibition
+  gates: [DOD-RTE-04]
+- id: M-90
+  defect: a prohibition on a zone does not block approval of a route through its corridor
+  gates: [DOD-RTE-05]
+- id: M-91
+  defect: a restriction handles the missions of one tenant only
+  gates: [DOD-RTE-06]
+- id: M-92
+  defect: a restriction with a later validity start never takes effect
+  gates: [DOD-RTE-07]
+- id: M-93
+  defect: a restriction on a corridor already flown leaves the mission running
+  gates: [DOD-RTE-08]
+- id: M-94
+  defect: an approval is restored when its restriction ends
+  gates: [DOD-RTE-09]
+- id: M-95
+  defect: the previous version of a restriction is still enforced after it is superseded
+  gates: [DOD-AIR-01]
+- id: M-96
+  defect: two missions hold the same take-off slot
+  gates: [DOD-SAGA-01]
+- id: M-97
+  defect: a mission that loses a contested resource stays reserving
+  gates: [DOD-SAGA-02]
+- id: M-98
+  defect: a mission is dispatched for a drone that moved after approval
+  gates: [DOD-SAGA-04]
+- id: M-99
+  defect: an inspection mission completes without its last waypoint
+  gates: [DOD-SAGA-05]
+- id: M-100
+  defect: an arrival before readiness completes the mission
+  gates: [DOD-SAGA-06]
+- id: M-101
+  defect: a duplicated waypoint event advances the mission twice
+  gates: [DOD-SAGA-07]
+- id: M-102
+  defect: a mission waiting for an external event is lost by a restart
+  gates: [DOD-SAGA-09]
+- id: M-103
+  defect: service-work records disappear when their drone is decommissioned
+  gates: [DOD-REC-01]
+- id: M-104
+  defect: an event is emitted for an action that was rejected
+  gates: [DOD-EVT-02]
+- id: M-105
+  defect: no event is emitted when a mission is dispatched
+  gates: [DOD-EVT-05]
+- id: M-106
+  defect: an event is emitted for every telemetry frame
+  gates: [DOD-EVT-06]
+- id: M-107
+  defect: >-
+    a tenant's event carries the correlation identifier of the administrator's request
+  gates: [DOD-EVT-07]
+- id: M-108
+  defect: the correlation identifier of the request is replaced by a generated one
+  gates: [DOD-EVT-08]
+- id: M-109
+  defect: a mutating action is accepted without an idempotency key
+  gates: [DOD-EVT-10]
+- id: M-110
+  defect: a reused key returns the first result for a different payload
+  gates: [DOD-EVT-11]
+- id: M-111
+  defect: idempotency keys are forgotten by a restart
+  gates: [DOD-EVT-12]
+- id: M-112
+  defect: a retried command carries a new idempotency key
+  gates: [DOD-EVT-13]
+- id: M-113
+  defect: an outbound call is not attempted again after a failed answer
+  gates: [DOD-EVT-14]
+- id: M-114
+  defect: a dispatch command is sent before the mission is dispatched
+  gates: [DOD-EVT-15]
+- id: M-115
+  defect: a redelivered event carries a new eventId
+  gates: [DOD-EVT-16]
+- id: M-116
+  defect: an approved mission is dispatched later than follow_up_delta_s
+  gates: [DOD-EVT-17]
+- id: M-117
+  defect: an absent value is returned as null
+  gates: [DOD-OAS-03]
+- id: M-118
+  defect: the system serves on a fixed port whatever FLEET_HTTP_PORT says
+  gates: [DOD-OPS-01]
+- id: M-119
+  defect: registered drones are gone after a restart
+  gates: [DOD-OPS-02]

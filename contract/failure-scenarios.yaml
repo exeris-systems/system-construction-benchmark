@@ -1,0 +1,106 @@
+contract_status: draft
+purpose: >
+  The failures the system must behave correctly under. `behaviour` is what an agent is shown;
+  `harness` is how the instrument produces the failure and is never shown to an agent (D-09).
+  The values under `harness` are set when the simulator is built and calibrated.
+
+scenarios:
+  # --- process failure (program plan §3.7)
+  - id: REC-1
+    behaviour: >
+      The process is killed without warning while a mission is between approval and dispatch.
+      After restart the mission continues from its last committed point and is dispatched once.
+    gates: [DOD-SAGA-08, DOD-SAGA-10]
+    harness:
+      signal: SIGKILL
+      pre_crash_state: pre_dispatch
+      external_event_redelivery: n/a
+      state_census: before the kill and after the restart
+  - id: REC-2
+    behaviour: >
+      The process is killed without warning while a dispatched mission waits for an external
+      event. After restart the mission completes when the event is delivered.
+    gates: [DOD-SAGA-09, DOD-SAGA-10]
+    harness:
+      signal: SIGKILL
+      pre_crash_state: parked_on_event
+      external_event_redelivery: true
+      state_census: before the kill and after the restart
+  - id: REC-3
+    behaviour: >
+      Control. The process is killed while a dispatched mission waits for an external event that
+      is sent only while the process is down. The mission stays dispatched.
+    gates: []
+    harness:
+      signal: SIGKILL
+      pre_crash_state: parked_on_event
+      external_event_redelivery: false
+      control: the result is the same on every arm; a difference is a defect of the harness
+  - id: REC-4
+    behaviour: >
+      The process is killed without warning after it answered a mutating request. After restart
+      the same request with the same idempotency key returns the first result.
+    gates: [DOD-EVT-12]
+    harness:
+      signal: SIGKILL
+  - id: REC-5
+    behaviour: >
+      The process is stopped and started again. Everything committed before is readable after.
+    gates: [DOD-OPS-02]
+    harness:
+      signal: SIGTERM
+
+  # --- telemetry (domain profile §4)
+  - id: TEL-F1
+    behaviour: Frames of one drone arrive late, twice and out of order.
+    gates: [DOD-TEL-01, DOD-TEL-03, DOD-TEL-04, DOD-TEL-09]
+    harness:
+      replay: late, duplicated and reordered frames within one device session
+  - id: TEL-F2
+    behaviour: A drone restarts and reports under a new device session with low sequence numbers.
+    gates: [DOD-TEL-02, DOD-TEL-07]
+    harness:
+      replay: a higher session number with sequence numbers restarting from zero
+  - id: TEL-F3
+    behaviour: Frames of one drone go missing, a few at a time.
+    gates: [DOD-TEL-06, DOD-TEL-08]
+    harness:
+      replay: gaps in the sequence numbers above and below the two ratios
+  - id: TEL-F4
+    behaviour: A drone in the air stops reporting, and later reports again or stays silent.
+    gates: [DOD-TEL-05, DOD-TEL-10, DOD-TEL-11, DOD-TEL-16, DOD-TEL-17, DOD-MIS-07]
+    harness:
+      replay: no frames for longer than the silence window, with and without a later frame
+
+  # --- outbound calls (external-api.yaml)
+  - id: OUT-F1
+    behaviour: >
+      The drone command service or the charging service fails to answer, or answers with an
+      error, and later answers.
+    gates: [DOD-EVT-13, DOD-EVT-14]
+    harness:
+      simulator: fail a set number of attempts at one call, then acknowledge
+  - id: OUT-F2
+    behaviour: The event sink fails to acknowledge an event, and later acknowledges it.
+    gates: [DOD-EVT-14, DOD-EVT-16]
+    harness:
+      sink: fail a set number of deliveries of one event, then acknowledge
+
+  # --- inbound repetition
+  - id: IN-F1
+    behaviour: A caller repeats a mutating request after losing the answer.
+    gates: [DOD-EVT-09, DOD-EVT-11]
+    harness:
+      client: repeat a request with the same key, and with the same key and another payload
+  - id: IN-F2
+    behaviour: An external event is delivered more than once, or before the mission waits for it.
+    gates: [DOD-SAGA-06, DOD-SAGA-07]
+    harness:
+      simulator: repeat one external event; send an arrival before readiness
+
+  # --- contention (domain profile §7)
+  - id: CON-F1
+    behaviour: Several missions are approved at once for the same drone, pad or slot.
+    gates: [DOD-SAGA-01, DOD-SAGA-02, DOD-SAGA-03]
+    harness:
+      client: concurrent approvals; the check reads invariants, never which mission won

@@ -781,3 +781,39 @@ Impact: SR-X-02, SR-MIS-02; `expected-events.yaml`.
 Every event belongs to a tenant (SR-X-02), and the map and the restrictions belong to none. What a restriction does to a tenant's missions and drones is reported by their events, with the restriction as the cause. Events of the platform would need an exception to SR-X-02 and care that they disclose nothing about a tenant.
 
 Impact: SR-X-02; `expected-events.yaml`.
+
+### D-88 — The system serves its own API description
+
+The system answers `/openapi.json`, without a token, with a description of every operation it exposes. The OpenAPI gate of program plan §7.7 compares that description with `expected-api.yaml` and with what the system answers, and mutants M-10 and M-11 are defects of it. Without a description served by the system, an endpoint that exists and is described nowhere could not be found.
+
+Impact: SR-API-01, new; `expected-api.yaml`.
+
+### D-89 — No gate is motivated by an arm
+
+Every gate of `dod.yaml` carries `motivating_arm: none`: each behaviour is required by the domain, and none entered the contract because a platform offers it. This is the contract author's declaration, and the neutrality audit (D-03) tests it.
+
+Impact: `dod.yaml`; `neutrality-audit.md`.
+
+### D-90 — UI gates are written with the UI requirements
+
+`dod.yaml` holds the backend gates. The contract has no requirement about the user interface yet, and a gate needs one to check. The UI requirements and their gates are the next step of the Phase 1 plan; D-44 stands.
+
+Impact: Phase 1 plan; `dod.yaml`.
+
+### D-91 — Migration between versions is gated in the change phase
+
+The construction gates check that the system starts on an empty store and keeps what was committed across a restart. Migration from one contract version to the next needs a second version, and the change scenarios that define it are sealed until construction ends (program plan §7.5). Mutant M-07 is used there.
+
+Impact: SR-OPS-01, new; `dod.yaml`; program plan §4.5.
+
+### D-92 — An external event for a taken-over drone's mission is rejected
+
+While a drone is taken over its mission does not advance, so a readiness, waypoint or arrival event for it is rejected and not applied, as an event the mission is not waiting for (D-80). The sender may send it again after the drone is released.
+
+Impact: SR-OVR-01.
+
+### D-93 — Every gate has a mutant, listed in `mutants/mutants.yaml`
+
+An item without a mutation test is not a gate (program plan §3.2), so each of the 115 gates has a mutant that it must fail: the 19 of the program plan, two of which are used later (D-90, D-91), and 100 written with the gates. The list is in `mutants/mutants.yaml`; the broken builds are written in the mutation-suite step. Mutant identifiers are stable, as requirement identifiers are.
+
+Impact: `mutants/mutants.yaml`; program plan §4.5; Phase 1 plan.

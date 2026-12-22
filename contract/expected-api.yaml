@@ -12,7 +12,7 @@ info:
     `x-action` names the action of domain-model.yaml it performs; an operation without one is a
     plain read.
 
-    Identity. Every request carries a bearer token, a JWT signed with RS256 by a key the system
+    Identity. Every request but the one for /openapi.json carries a bearer token, a JWT signed with RS256 by a key the system
     holds only the public half of (D-23). Its claims are `sub`, the caller; `role`, one of operator,
     dispatcher, platform_administrator and external_actor; `tenant`, the caller's tenant, absent for
     the platform administrator; and `exp`. A token that is missing, expired, not verifiable, or
@@ -41,6 +41,26 @@ info:
 security:
 - bearerToken: []
 paths:
+  /openapi.json:
+    get:
+      operationId: getApiDescription
+      summary: Read the system's description of its own API, in OpenAPI 3.
+      description: Needs no token and is answered whatever token is sent.
+      security: []
+      x-roles:
+      - operator
+      - dispatcher
+      - platform_administrator
+      - external_actor
+      x-requirements:
+      - SR-API-01
+      responses:
+        '200':
+          description: The description, as a JSON document.
+          content:
+            application/json:
+              schema:
+                type: object
   /drones:
     post:
       operationId: registerDrone
