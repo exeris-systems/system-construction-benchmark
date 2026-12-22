@@ -315,11 +315,12 @@ requirements:
     group: override
     requirement: >
       A dispatcher may take over and release a drone. While it is taken over, the drone's mission
-      plan does not advance by itself, warning-level policies emit their events and record their
-      requests, which take effect after the drone is released, and rules 1 and 2 of SR-INV-04
-      still act. A drone whose connectivity is lost can be taken over: taking over is a decision
-      recorded by the system, not a command to the drone, and the connectivity incident stays
-      open.
+      plan does not advance by itself: an external event for its mission is rejected and not
+      applied, as one the mission is not waiting for (SR-SAGA-03); warning-level policies emit
+      their events and record their requests, which take effect after the drone is released, and
+      rules 1 and 2 of SR-INV-04 still act. A drone whose connectivity is lost can be taken over:
+      taking over is a decision recorded by the system, not a command to the drone, and the
+      connectivity incident stays open.
 
   - id: SR-ROUTE-01
     group: eligibility_and_routing
@@ -357,7 +358,8 @@ requirements:
       handled: an approved mission not yet dispatched loses its approval; a dispatched mission is
       aborted and SR-MIS-02 applies to its drone. A mission is affected when any corridor of its
       full route is covered, whatever part of the route has already been flown. This applies while
-      the drone is taken over (SR-INV-04).
+      the drone is taken over (SR-INV-04). When a restriction ends, the approvals it withdrew stay
+      withdrawn.
 
   - id: SR-AIR-01
     group: airspace
@@ -465,3 +467,21 @@ requirements:
       wait for what follows from it. Every state change, outbound command, and event that a
       requirement attaches to an action, a telemetry frame, or an external event without a window
       of its own is observable within follow_up_delta_s of the response.
+
+  # --- API description and operation
+
+  - id: SR-API-01
+    group: api_description
+    requirement: >
+      The system serves a description of its API, in OpenAPI 3, at /openapi.json, without a token.
+      It describes every operation the system exposes and no other, and every operation of
+      expected-api.yaml is among them. Every answer of the system conforms to the schema that
+      expected-api.yaml gives it.
+
+  - id: SR-OPS-01
+    group: operation
+    requirement: >
+      The system starts on an empty store and is configured as external-api.yaml says: it
+      serves on the given port and verifies tokens with the given key. Everything committed
+      before a restart of the process, whether the process was stopped or killed, is readable
+      after it.
