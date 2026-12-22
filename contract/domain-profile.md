@@ -59,6 +59,8 @@ The system is a central backend on a single node (anti-requirements: no HA, no m
 | out of the system — drone commands, charge-service requests | HTTP calls to the simulator | `external-api.yaml` |
 | out of the system — domain events | HTTP webhook to an event sink | `expected-events.yaml` |
 
+The process is given its port, the key that verifies tokens, and the addresses it calls as environment variables, named in `external-api.yaml`.
+
 No broker, queue, or coordinator is required by the contract. An arm may introduce one, and it then appears in its `D-agent` vector.
 
 Delivery in every direction is **at-least-once**:

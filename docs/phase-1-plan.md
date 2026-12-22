@@ -41,6 +41,7 @@ agent and compares no arms (program plan §14).
 | `contract/system-requirements.yaml` | 41 requirements with parameters, parameter constraints and vocabulary |
 | `contract/domain-model.yaml` | entities, fields, states and actions (D-14) |
 | `contract/expected-api.yaml` | 50 operations with their roles, requirements, payloads and errors |
+| `contract/external-api.yaml` | drone commands, charge-service requests, event delivery, and the process configuration |
 | `contract/anti-requirements.md` | user-visible and technical items, synchronised with brief §8 |
 
 Track S — requirements elicitation measured per model — runs in parallel and does not feed the
@@ -49,10 +50,8 @@ not derived from independent user stories, and every report says so (D-46).
 
 ## Work, in dependency order
 
-1. **Name the rest of the boundary**, in the vocabulary of `domain-model.yaml`: `external-api.yaml`
-   (drone commands, charge-service requests, the event sink, with idempotency keys, and how the
-   process is given its addresses and the token key), and `expected-events.yaml` (event names and
-   payloads, delivered by webhook) (§3.1, D-14, D-17, D-18).
+1. **Name the events**, in the vocabulary of `domain-model.yaml`: `expected-events.yaml`, with
+   event names and payloads, delivered by webhook (§3.1, D-14, D-18).
 2. **Write the DOD.** `dod.yaml` from the requirements, one behaviour per gate (§4.1 rule 4), each
    with an authored `rationale` (D-46), UI gates included (D-44), and `failure-scenarios.yaml`
    including REC-1/2/3 (§3.7).
