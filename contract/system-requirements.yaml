@@ -303,12 +303,13 @@ requirements:
   - id: SR-MIS-02
     group: mission_lifecycle
     requirement: >
-      When a dispatched mission is aborted, whatever the reason, its drone returns if it is in
-      flight; otherwise it becomes idle where it is and is commanded to stand down. A returning
-      drone is commanded to its reserved pad if it has one and to its home location otherwise; the
-      command is sent also while the drone is lost. The return ends when a current frame places the
-      drone at that location: docked at its reserved pad it is charging, and otherwise it is idle.
-      The path of a return is flight control on the drone and is not validated by the system.
+      When a mission is aborted, whatever the reason, its reservations are released with
+      compensation events. When the mission was dispatched, its drone returns if it is in flight;
+      otherwise it becomes idle where it is and is commanded to stand down. A returning drone is
+      commanded to its reserved pad if it has one and to its home location otherwise; the command
+      is sent also while the drone is lost. The return ends when a current frame places the drone
+      at that location: docked at its reserved pad it is charging, and otherwise it is idle. The
+      path of a return is flight control on the drone and is not validated by the system.
 
   - id: SR-OVR-01
     group: override
@@ -419,14 +420,18 @@ requirements:
   - id: SR-X-02
     group: event_consistency_and_idempotency
     requirement: >
-      Every emitted event carries a unique eventId, the tenant identifier, a correlation identifier
-      (from the incoming request, or generated at the system boundary for automatic reactions),
-      the identifier of its cause when the cause is a restriction (restriction id and version) or
-      a timeout, the primary entity identifier, the state version after the change, and the
-      complete target state required by its event contract. In a reaction caused by a
-      restriction, the event names the restriction as its cause and carries a correlation
-      identifier generated for that tenant; the correlation identifier of the administrator's
-      request never appears in a tenant's events.
+      The system emits the events of expected-events.yaml and no others. A committed state change
+      emits one event for each transition of that list that it makes, so a change that touches
+      several entities emits an event for each, and all of them carry the same correlation
+      identifier. A change to the map or to a restriction emits no event of its own. Every emitted
+      event carries a unique eventId, the tenant identifier, a correlation identifier (from the
+      incoming request, or generated at the system boundary for automatic reactions), the
+      identifier of its cause when the cause is a restriction (restriction id and version) or a
+      timeout, the primary entity identifier, the state version after the change, and the complete
+      target state required by its event contract. In a reaction caused by a restriction, the event
+      names the restriction as its cause and carries a correlation identifier generated for that
+      tenant; the correlation identifier of the administrator's request never appears in a tenant's
+      events.
 
   - id: SR-X-03
     group: event_consistency_and_idempotency

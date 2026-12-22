@@ -763,3 +763,21 @@ Impact: `external-api.yaml`; `domain-profile.md` §3; Phase 2 harness.
 The system authenticates nothing it calls and sends no token: it holds only the public key (D-23). The simulator and the sink are instrument on the run's own network.
 
 Impact: `external-api.yaml`.
+
+### D-85 — The events are a closed list: the named ones and the life cycle
+
+The system emits the events that the requirements name and one for each change in the life cycle of a mission, a drone, a charging pad, a charging request, an incident and service work; 37 in all, in `expected-events.yaml`, and no others. With only the named events, a mission's progress would be visible by reading the API alone and the event gates would cover a narrow part of the system. One general event for every change would lose what the named ones say, such as the difference between an emergency return and any other. A telemetry frame that changes only position or battery level emits nothing.
+
+Impact: SR-X-02; `expected-events.yaml`.
+
+### D-86 — One event for each entity a state change touches
+
+A state change that touches several entities emits an event for each, and they share a correlation identifier: a critical battery reports the mission aborted, the incident opened and the drone returning as three events. Each carries the whole state of its own entity, so each can be checked alone. One combined event would need a shape of its own for every such case. Every aborted mission releases its reservations with one event for each, whatever the reason for the abort.
+
+Impact: SR-X-02, SR-MIS-02; `expected-events.yaml`.
+
+### D-87 — The map and the restrictions emit no events
+
+Every event belongs to a tenant (SR-X-02), and the map and the restrictions belong to none. What a restriction does to a tenant's missions and drones is reported by their events, with the restriction as the cause. Events of the platform would need an exception to SR-X-02 and care that they disclose nothing about a tenant.
+
+Impact: SR-X-02; `expected-events.yaml`.
