@@ -1,0 +1,21 @@
+name: actors
+on:
+  pull_request:
+    paths: ["contract/**", "harness/actors/**", ".github/workflows/actors.yml"]
+  push:
+    branches: [main]
+    paths: ["contract/**", "harness/actors/**", ".github/workflows/actors.yml"]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: { python-version: "3.14" }
+      # The two programs use the standard library only; the tests read the contract as YAML.
+      - run: "python3 -m pip install --disable-pip-version-check --only-binary :all: pyyaml==6.0.3"
+      - run: python3 -I harness/actors/test_actors.py
+      # The control scenarios must pass on their own, as a run invokes them.
+      - run: python3 -I harness/actors/control_scenarios.py

@@ -49,6 +49,7 @@ agent and compares no arms (program plan §14).
 | `mutants/mutants.yaml` | the 138 defects the oracle must catch, with the gates that must fail on each |
 | `contract/anti-requirements.md` | user-visible and technical items, synchronised with brief §8 |
 | `contract/agent-brief/` | the projection an agent is shown, rendered by `harness/render_agent_brief.py`, with the hash of each file and of the brief; it names nothing of the instrument (D-100) |
+| `harness/actors/` | the simulator and the event sink, passive and scripted through a control port, with control scenarios against a stand-in for the system (D-101) |
 
 Track S — requirements elicitation measured per model — runs in parallel and does not feed the
 contract (D-45, D-46). The cost of this order: every gate's rationale is the contract author's own,
@@ -56,24 +57,21 @@ not derived from independent user stories, and every report says so (D-46).
 
 ## Work, in dependency order
 
-1. **Build the simulator and the event sink.** Drones, charging service, and readiness, waypoint and
-   arrival sources as one versioned component, with control scenarios whose result is
-   arm-independent by construction (D-17). The sink deduplicates by `eventId` and queries the API on
-   receipt, which makes publication before commit observable (D-18).
-2. **Build the oracle, gate group by gate group**, each check observing only at the process boundary
+1. **Build the oracle, gate group by gate group**, each check observing only at the process boundary
    and publishing the distribution behind an aggregate verdict (§4.1): registration, validation and
    query; tenancy and access; telemetry and connectivity; charging; missions, routing and airspace;
    durable execution and recovery; events and idempotency; user interface.
-3. **Write the mutation suite**: every mutant of `mutants/mutants.yaml` as a reproducible broken
+2. **Write the mutation suite**: every mutant of `mutants/mutants.yaml` as a reproducible broken
    build, with the checks that must fail on it (§4.5).
-4. **Build the two reference implementations** — Exeris and Spring vanilla — from the contract,
+3. **Build the two reference implementations** — Exeris and Spring vanilla — from the contract,
    agent-built if convenient; they are instrument, never shown to a scored run, and implement the
    construction contract only (D-15).
-5. **Calibrate.** Both references pass; every mutant is caught for its intended reason; repeated runs
-   are stable; the flakiness trials of D-05 and D-20 are recorded.
-6. **Declare coverage and arms**, run the neutrality audit under its published procedure, and open
+4. **Calibrate.** Both references pass; the control scenarios of the simulator and the event sink
+   pass beside each; every mutant is caught for its intended reason; repeated runs are stable; the
+   flakiness trials of D-05 and D-20 are recorded.
+5. **Declare coverage and arms**, run the neutrality audit under its published procedure, and open
    the comment window (D-03).
-7. **Version the contract** (`CONTRACT_VERSION` 1.0.0) and hand over to Phase 2. The contract is
+6. **Version the contract** (`CONTRACT_VERSION` 1.0.0) and hand over to Phase 2. The contract is
    frozen with the preregistration in Phase 3 (§12.2).
 
 ## Out of scope
