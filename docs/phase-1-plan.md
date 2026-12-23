@@ -50,6 +50,7 @@ agent and compares no arms (program plan §14).
 | `contract/anti-requirements.md` | user-visible and technical items, synchronised with brief §8 |
 | `contract/agent-brief/` | the projection an agent is shown, rendered by `harness/render_agent_brief.py`, with the hash of each file and of the brief; it names nothing of the instrument (D-100) |
 | `harness/actors/` | the simulator and the event sink, passive and scripted through a control port, with control scenarios against a stand-in for the system (D-101) |
+| `oracle/` | the core, the run and the checks of 13 gates: registration, lists and validation; every check tested on recorded answers and on the mutants of its gate (D-102) |
 
 Track S — requirements elicitation measured per model — runs in parallel and does not feed the
 contract (D-45, D-46). The cost of this order: every gate's rationale is the contract author's own,
@@ -58,9 +59,10 @@ not derived from independent user stories, and every report says so (D-46).
 ## Work, in dependency order
 
 1. **Build the oracle, gate group by gate group**, each check observing only at the process boundary
-   and publishing the distribution behind an aggregate verdict (§4.1): registration, validation and
-   query; tenancy and access; telemetry and connectivity; charging; missions, routing and airspace;
-   durable execution and recovery; events and idempotency; user interface.
+   and publishing the distribution behind an aggregate verdict (§4.1). The first group —
+   registration, validation and query — is written; the rest follow: tenancy and access; telemetry
+   and connectivity; charging; missions, routing and airspace; durable execution and recovery;
+   events and idempotency; user interface.
 2. **Write the mutation suite**: every mutant of `mutants/mutants.yaml` as a reproducible broken
    build, with the checks that must fail on it (§4.5).
 3. **Build the two reference implementations** — Exeris and Spring vanilla — from the contract,
