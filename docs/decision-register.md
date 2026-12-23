@@ -873,3 +873,19 @@ The simulator and the event sink are two programs, apart from the oracle and fro
 Both are written with Python's standard library alone, so their identity is the hash of their sources, which each reports with its version for `env.lock` (D-17). Their control scenarios run against a stand-in that has no behaviour of its own, which is what makes the result independent of the arm.
 
 Impact: `harness/actors/`; the oracle's scenarios; `env.lock`.
+
+### D-102 — How the oracle is built, run and tested
+
+The oracle is written in Python. What it imports beyond the standard library is pinned in `oracle/requirements.txt` to a version and to the SHA-256 of every distribution, transitive dependencies included, and the hash of its own sources is part of every result.
+
+The oracle drives the system through four commands of the run description — reset, start, stop and kill — and through nothing else, so it assumes no container and no store. It gives them the process configuration of `external-api.yaml` in their environment. It holds the signing key of the run; the system is given the public half.
+
+The system is started once for a run, on an empty store. Every check works in a tenant of its own and builds the part of the shared map it needs, so no check reads another's data. A check that needs a restart or an empty store says so; none of the first group does.
+
+A check is tested before any implementation exists (program plan §4.1, rule 2), on recorded answers: a stand-in replays, in order, what a system would answer. On the recording the contract requires the check must return `PASS`; on a recording that differs by the defect of a mutant of its gate it must return `FAIL`, and not for a state it failed to reach. The recordings are written from the contract by hand. They are no implementation, and calibration on the two references and the mutation suite stays the test of the oracle (D-15).
+
+A check that states no expectation, or one over an empty collection, returns `UNKNOWN`, which is the guard against passing on a system that does nothing (M-16). A state the check needs and the system never reaches is `FAIL`, reported as a precondition. A gate whose check is not written yet is `UNKNOWN`.
+
+Identifiers are opaque, so a check takes their order from the system's own listing by id and judges every other order against it. With a descending sort, records equal on the key may follow in either order of id: the contract does not say which.
+
+Impact: `oracle/`; `.github/workflows/oracle.yml`; program plan §4; Phase 1 plan.

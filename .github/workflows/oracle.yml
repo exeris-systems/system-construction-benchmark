@@ -1,0 +1,19 @@
+name: oracle
+on:
+  pull_request:
+    paths: ["contract/**", "oracle/**", "harness/actors/**", ".github/workflows/oracle.yml"]
+  push:
+    branches: [main]
+    paths: ["contract/**", "oracle/**", "harness/actors/**", ".github/workflows/oracle.yml"]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: { python-version: "3.14" }
+      # Every dependency of the oracle is pinned to a version and to the hashes of its wheels.
+      - run: "python3 -m pip install --disable-pip-version-check --require-hashes --only-binary :all: -r oracle/requirements.txt"
+      - run: python3 -W error -I oracle/test_oracle.py
