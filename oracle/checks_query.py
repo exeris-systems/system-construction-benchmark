@@ -25,30 +25,30 @@ def check_api_list_filter(world):
     window, api = world.window(fixtures.FOLLOW_UP), world.api("operator")
 
     def incident(craft, status):
-        read = lambda: api.get("/incidents", drone=craft, status=status).get("items") or []
+        read = lambda: api.get(fixtures.INCIDENTS, drone=craft, status=status).get("items") or []
         found = world.eventually(read, lambda items: len(items) == 1, window)
         world.reached(len(found) == 1, f"one {status} incident for {craft}; last read {found!r}")
         return found[0]["id"]
 
     opened, closed = incident(falling, "open"), incident(recovered, "closed")
-    exactly(world, "/incidents", [opened], "status", "open")
-    exactly(world, "/incidents", [closed], "status", "closed")
+    exactly(world, fixtures.INCIDENTS, [opened], "status", "open")
+    exactly(world, fixtures.INCIDENTS, [closed], "status", "closed")
 
     for craft in (falling, recovered):
         fixtures.settled(world, f"/drones/{craft}", lambda d: d.get("operationalState") == "returning",
                          f"{craft} is returning")
-    exactly(world, "/drones", [falling, recovered], "operationalState", "returning")
-    exactly(world, "/drones", [resting, working], "operationalState", "idle")
+    exactly(world, fixtures.DRONES, [falling, recovered], "operationalState", "returning")
+    exactly(world, fixtures.DRONES, [resting, working], "operationalState", "idle")
 
     plan = {"type": "delivery", "drone": working, "origin": one, "endLocation": other, "route": [lane],
             "payloadKg": 1}
     dispatcher = world.api("dispatcher")
-    kept, dropped = (fixtures.made(world, dispatcher.post("/missions", plan), "createMission")["id"]
+    kept, dropped = (fixtures.made(world, dispatcher.post(fixtures.MISSIONS, plan), "createMission")["id"]
                      for _ in range(2))
     aborted = dispatcher.post(f"/missions/{dropped}/abort")
     world.reached((aborted.status, aborted.get("status")) == (200, "aborted"), "the second mission is aborted")
-    exactly(world, "/missions", [kept], "status", "pending_approval")
-    exactly(world, "/missions", [dropped], "status", "aborted")
+    exactly(world, fixtures.MISSIONS, [kept], "status", "pending_approval")
+    exactly(world, fixtures.MISSIONS, [dropped], "status", "aborted")
 
 
 @check
@@ -58,7 +58,7 @@ def check_api_list_sort(world):
     model_of = {fixtures.drone(world, home, model=model)["id"]: model for model in models}
 
     def order(**query):
-        items, _ = fixtures.listed(world, "/drones", size=100, **query)
+        items, _ = fixtures.listed(world, fixtures.DRONES, size=100, **query)
         world.equal(sorted(fixtures.ids(items)), sorted(model_of), f"the records listed with {query}")
         return fixtures.ids(items)
 
@@ -85,12 +85,12 @@ def check_api_list_paging(world):
     registered = [fixtures.drone(world, home)["id"] for _ in range(7)]
     seen = []
     for page, expected in ((1, 3), (2, 3), (3, 1), (4, 0)):
-        items, body = fixtures.listed(world, "/drones", page=page, size=3)
+        items, body = fixtures.listed(world, fixtures.DRONES, page=page, size=3)
         world.equal(len(items), expected, f"records on page {page} of 7 records by 3")
         world.equal((body.get("page"), body.get("size"), body.get("totalItems")), (page, 3, 7),
                     f"page, size and totalItems on page {page}")
         seen += fixtures.ids(items)
     world.equal(sorted(seen), sorted(registered), "the records of all pages together, each once")
-    idle, _ = fixtures.listed(world, "/drones", page=2, size=5, operationalState="idle")
-    first, _ = fixtures.listed(world, "/drones", page=1, size=5, operationalState="idle")
+    idle, _ = fixtures.listed(world, fixtures.DRONES, page=2, size=5, operationalState="idle")
+    first, _ = fixtures.listed(world, fixtures.DRONES, page=1, size=5, operationalState="idle")
     world.equal(sorted(fixtures.ids(first + idle)), sorted(registered), "the pages of the filtered list")

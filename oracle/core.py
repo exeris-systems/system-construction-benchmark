@@ -206,30 +206,39 @@ class World:
         """Has the simulator send one frame or external event; returns the system's answer."""
         token = token or self._run.signer.token("external_actor", self.tenant)
         sends = {"sends": [{"operation": operation, "token": token, "body": body}]}
-        sent = self._control(self._run.simulator_control, "POST", "/send", sends).body["sent"][0]
-        self.note("sent", operation=operation, body=body, answer=sent["answer"])
-        if sent["answer"].get("status") is None:
-            raise Unjudged(f"no answer to {operation}: {sent['answer'].get('error')}")
-        return Answer(sent["answer"]["status"], sent["answer"].get("body"))
+        sent = self._control(self._run.simulator_control, "POST", "/send", "sent", sends)
+        answer = sent[0].get("answer") if sent and isinstance(sent[0], dict) else None
+        if not isinstance(answer, dict):
+            raise Unjudged(f"the simulator did not report the answer to {operation}")
+        self.note("sent", operation=operation, body=body, answer=answer)
+        if answer.get("status") is None:
+            raise Unjudged(f"no answer to {operation}: {answer.get('error')}")
+        return Answer(answer["status"], answer.get("body"))
 
     def events(self, **fields):
         """Deliveries to the sink since the check began, for its tenant, equal on `fields`."""
         path = f"/deliveries?after={self._sink_from}"
-        found = [d for d in self._control(self._run.sink_control, "GET", path).body["deliveries"]
-                 if d["tenant"] == self.tenant and all(d.get(k) == v for k, v in fields.items())]
-        self.note("events", match=fields, found=[d["event"] for d in found])
+        found = [d for d in self._control(self._run.sink_control, "GET", path, "deliveries")
+                 if isinstance(d, dict) and d.get("tenant") == self.tenant
+                 and all(d.get(k) == v for k, v in fields.items())]
+        self.note("events", match=fields, found=[d.get("event") for d in found])
         return found
 
     def _sink_seq(self):
         self._run.sink_reads(self.tenant)
-        deliveries = self._control(self._run.sink_control, "GET", "/deliveries").body["deliveries"]
-        return deliveries[-1]["seq"] if deliveries else 0
+        deliveries = self._control(self._run.sink_control, "GET", "/deliveries", "deliveries")
+        last = deliveries[-1].get("seq") if deliveries and isinstance(deliveries[-1], dict) else 0
+        if not isinstance(last, int):
+            raise Unjudged("the event sink numbers its deliveries with no sequence")
+        return last
 
-    def _control(self, base, method, path, body=None):
+    def _control(self, base, method, path, field, body=None):
+        """The list `field` of a control port's answer; anything else is the instrument's fault."""
         answer = exchange(method, base + path, body)
-        if answer.status not in (200, 204):
-            raise Unjudged(f"{method} {path} on a control port answered {answer.status}")
-        return answer
+        listed = answer.get(field)
+        if answer.status != 200 or not isinstance(listed, list):
+            raise Unjudged(f"{method} {path} on a control port answered {answer.status} without {field}")
+        return listed
 
 
 def judge(function, world):

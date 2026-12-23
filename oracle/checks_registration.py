@@ -110,5 +110,6 @@ def check_api_decommission_cancels_charge(world):
     world.expect(isinstance(released, dict) and "assignedDrone" not in released,
                  f"the pad is released after decommissioning; last read {released!r}")
     for kind, entity in (("charge_request.cancelled", request["id"]), ("drone.decommissioned", craft["id"])):
-        found = world.eventually(lambda: world.events(type=kind, entityId=entity), bool, window)
+        found = world.eventually(lambda kind=kind, entity=entity: world.events(type=kind, entityId=entity),
+                                 bool, window)
         world.expect(found, f"an event {kind} for {entity}")

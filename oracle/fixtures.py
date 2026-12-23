@@ -8,6 +8,7 @@ from core import now
 DRONE = {"model": "Kestrel 4", "payloadCapacityKg": 5, "rangeMetres": 20000,
          "sensorPackages": ["camera", "thermal_camera"], "connectorType": "type_a"}
 FOLLOW_UP = "follow_up_delta_s"
+DRONES, PADS, INCIDENTS, MISSIONS = "/drones", "/pads", "/incidents", "/missions"
 
 
 def made(world, answer, what, status=201):

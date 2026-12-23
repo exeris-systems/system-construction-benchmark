@@ -178,13 +178,21 @@ def execute(description):
     try:
         system.start()
         judged = list(results(description, run, [g for g in load("dod.yaml")["gates"] if g.get("gate") is True]))
-    finally:
+    except BaseException:
         system.command("stop")
+        raise
+    # The verdicts stand whatever becomes of the system afterwards; a failed stop is reported.
+    try:
+        system.command("stop")
+        stop_error = None
+    except RunError as error:
+        stop_error = str(error)
     counts = {verdict: sum(r["verdict"] == verdict for r in judged)
               for verdict in (core.PASS, core.FAIL, core.UNKNOWN, core.UNREACHABLE)}
     return {"runId": run.run_id, "contractVersion": (CONTRACT / "CONTRACT_VERSION").read_text().strip(),
             "oracle": {"version": VERSION, "sourceSha256": source_hash()}, "actors": actors,
-            "startedAt": started, "endedAt": core.now(), "gates": counts, "results": judged}
+            "startedAt": started, "endedAt": core.now(), "stopError": stop_error, "gates": counts,
+            "results": judged}
 
 
 def main():

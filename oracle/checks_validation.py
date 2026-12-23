@@ -32,8 +32,8 @@ def check_api_validation_rejects(world):
              ("with a payload capacity that is text", {**good, "payloadCapacityKg": "five"}),
              ("with a sensor package twice", {**good, "sensorPackages": ["camera", "camera"]}))
     for what, body in cases:
-        invalid(world, operator.post("/drones", body), f"registerDrone {what}")
-    _, page = fixtures.listed(world, "/drones")
+        invalid(world, operator.post(fixtures.DRONES, body), f"registerDrone {what}")
+    _, page = fixtures.listed(world, fixtures.DRONES)
     world.equal(page.get("totalItems"), 0, "drones after the rejected registrations")
 
     craft = fixtures.drone(world, home)
@@ -46,9 +46,9 @@ def check_api_validation_rejects(world):
 def check_api_validation_fields(world):
     home = fixtures.location(world, "home")
     body = {**without(fixtures.DRONE, "model"), "homeLocation": home, "rangeMetres": -1, "connectorType": "type_z"}
-    named(world, world.api("operator").post("/drones", body), ["/model", "/rangeMetres", "/connectorType"],
+    named(world, world.api("operator").post(fixtures.DRONES, body), ["/model", "/rangeMetres", "/connectorType"],
           "registerDrone with three invalid fields")
-    named(world, world.api("operator").get("/drones", size=0, order="sideways"), ["size", "order"],
+    named(world, world.api("operator").get(fixtures.DRONES, size=0, order="sideways"), ["size", "order"],
           "listDrones with two invalid parameters")
 
 
@@ -57,15 +57,15 @@ def check_api_validation_references(world):
     home = fixtures.location(world, "home")
     nowhere = world.name("no-such-location")
     operator = world.api("operator")
-    named(world, operator.post("/drones", {**fixtures.DRONE, "homeLocation": nowhere}), ["/homeLocation"],
+    named(world, operator.post(fixtures.DRONES, {**fixtures.DRONE, "homeLocation": nowhere}), ["/homeLocation"],
           "registerDrone with an unknown home location")
-    named(world, operator.post("/pads", {"location": nowhere, "connectorType": "type_a"}), ["/location"],
+    named(world, operator.post(fixtures.PADS, {"location": nowhere, "connectorType": "type_a"}), ["/location"],
           "registerPad at an unknown location")
     craft = fixtures.drone(world, home)
     change = {**{field: craft[field] for field in fixtures.DRONE}, "homeLocation": nowhere}
     named(world, operator.put(f"/drones/{craft['id']}", change), ["/homeLocation"],
           "updateDrone with an unknown home location")
     world.equal(fixtures.read(world, f"/drones/{craft['id']}"), craft, "the drone after the rejected update")
-    _, drones = fixtures.listed(world, "/drones")
-    _, pads = fixtures.listed(world, "/pads")
+    _, drones = fixtures.listed(world, fixtures.DRONES)
+    _, pads = fixtures.listed(world, fixtures.PADS)
     world.equal((drones.get("totalItems"), pads.get("totalItems")), (1, 0), "drones and pads after the rejections")

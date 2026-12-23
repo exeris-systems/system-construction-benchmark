@@ -456,8 +456,9 @@ class Runs(unittest.TestCase):
                 steps = [step("GET", "/openapi.json", 200, {})]
                 other = Stage(steps)
                 self.addCleanup(other.stop)
+                description = {**self.description(other), **change}
                 with self.assertRaises(run.RunError) as refused:
-                    run.execute({**self.description(other), **change})
+                    run.execute(description)
                 self.assertIn(reason, str(refused.exception))
 
     def test_a_command_that_fails_stops_the_run(self):
@@ -468,6 +469,30 @@ class Runs(unittest.TestCase):
         with self.assertRaises(run.RunError) as refused:
             run.execute(description)
         self.assertIn("command reset exited 1", str(refused.exception))
+
+    def test_a_stop_that_fails_is_reported_beside_the_verdicts(self):
+        name = "check_api_drone_registration"
+        stage = Stage([step("GET", "/openapi.json", 200, {})] + drone_registration(name))
+        self.addCleanup(stage.stop)
+        description = self.description(stage, gates=["DOD-REG-01"])
+        description["system"]["commands"]["stop"] = ["false"]
+        document = run.execute(description)
+        self.assertEqual([r["verdict"] for r in document["results"]], [core.PASS])
+        self.assertIn("command stop exited 1", document["stopError"])
+
+    def test_a_control_port_that_answers_nonsense_makes_the_gate_unknown(self):
+        nonsense = common.Program("nonsense", lambda *_: (200, {"notJson": "x"}), lambda *_: (200, {"x": 1})).start()
+        self.addCleanup(nonsense.stop)
+        stage = Stage([step("GET", "/openapi.json", 200, {})])
+        self.addCleanup(stage.stop)
+        description = self.description(stage, gates=["DOD-REG-01"])
+        shared = run.Run(description, core.Signer())
+        shared.sink_control = f"http://127.0.0.1:{nonsense.control_port}"
+        shared.sink_reads = lambda tenant: None
+        gates = [g for g in run.load("dod.yaml")["gates"] if g["id"] == "DOD-REG-01"]
+        result = list(run.results(description, shared, gates))[0]
+        self.assertEqual(result["verdict"], core.UNKNOWN)
+        self.assertIn("on a control port answered 200 without deliveries", result["reason"])
 
     def test_the_command_line_reads_the_description_and_exits_two_when_it_is_none(self):
         kept, sys.stdin = sys.stdin, io.StringIO("- not a mapping\n")
