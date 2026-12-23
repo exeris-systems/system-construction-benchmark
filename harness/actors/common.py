@@ -125,7 +125,7 @@ def request(method, url, body=None, headers=None, timeout=10):
     except urllib.error.HTTPError as error:
         with error:
             return {"status": error.code, "body": parsed(error.read())}
-    except (urllib.error.URLError, OSError) as error:
+    except OSError as error:  # no answer: refused, reset, timed out
         return {"status": None, "error": str(getattr(error, "reason", error))}
 
 
