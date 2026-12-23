@@ -158,6 +158,15 @@ def duplicates_and_unreadable_events_are_recorded(stage):
     expect(stage.system.requests.after(), [], "requests to the system")
 
 
+def what_is_no_event_is_recorded_all_the_same(stage):
+    odd = [{"stateVersion": 1}, {"stateVersion": 1}, {"eventId": ["e"], "tenant": {"a": 1}, "entity": 5},
+           [1, 2], "text"]
+    expect([stage.system.deliver(stage.sink, body)["status"] for body in odd], [204] * 5, "answers")
+    deliveries = stage.control(stage.sink, "GET", "/deliveries")["body"]["deliveries"]
+    expect([(d["eventId"], d["duplicate"], d["event"]) for d in deliveries],
+           [(None, False, body) for body in odd], "deliveries")
+
+
 def reset_forgets_everything(stage):
     stage.call("/charge-service/charges/stop", {})
     stage.control(stage.simulator, "PUT", "/rules", {"rules": [{"status": 500, "times": 9}]})
@@ -183,7 +192,8 @@ def both_programs_name_their_version(stage):
 
 SCENARIOS = (calls_are_recorded_in_order, answers_follow_the_rules, sends_arrive_as_scripted,
              the_sink_reads_before_it_answers, a_state_not_yet_readable_is_recorded,
-             duplicates_and_unreadable_events_are_recorded, reset_forgets_everything,
+             duplicates_and_unreadable_events_are_recorded,
+             what_is_no_event_is_recorded_all_the_same, reset_forgets_everything,
              both_programs_name_their_version)
 
 

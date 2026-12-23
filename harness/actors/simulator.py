@@ -60,7 +60,10 @@ class Simulator(common.Program):
                 found = pattern.match(path)
                 if found:
                     call.update(operation=operation, droneId=found.group(1) if found.groups() else None)
-        call["answered"] = self.rules.answer(call) if call["operation"] else 404
+        if isinstance(raw, common.Unreadable):
+            call.update(unreadable=raw.reason, answered=400)
+        else:
+            call["answered"] = self.rules.answer(call) if call["operation"] else 404
         self.calls.add(call)
         return call["answered"], None
 

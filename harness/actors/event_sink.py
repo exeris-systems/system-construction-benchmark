@@ -14,7 +14,8 @@ Control port:
 On every delivery the sink reads the event's entity through the system's API before it answers, and
 records what it read beside the event. A state that is not yet readable when its event arrives was
 published before it was committed. A delivery whose eventId was seen before is marked a duplicate
-and is recorded and read like any other.
+and is recorded and read like any other. Whatever arrives is recorded, also what is no event: a
+field of the wrong type is kept in `event` and left out of the summary beside it.
 """
 import sys
 import threading
@@ -35,6 +36,13 @@ READ = {
 }
 
 
+TEXT_FIELDS = ("eventId", "type", "tenant", "entity", "entityId")
+
+
+def _text(value):
+    return value if isinstance(value, str) else None
+
+
 class EventSink(common.Program):
     def __init__(self, system_url, **ports):
         self.system_url = system_url.rstrip("/")
@@ -49,14 +57,20 @@ class EventSink(common.Program):
         received = common.stamp()
         event = common.parsed(raw)
         fields = event if isinstance(event, dict) else {}
-        delivery = {**received, "eventId": fields.get("eventId"), "type": fields.get("type"),
-                    "tenant": fields.get("tenant"), "entity": fields.get("entity"),
-                    "entityId": fields.get("entityId"), "stateVersion": fields.get("stateVersion"),
+        delivery = {**received, **{name: _text(fields.get(name)) for name in TEXT_FIELDS},
+                    "stateVersion": fields.get("stateVersion") if type(fields.get("stateVersion")) is int else None,
                     "event": event}
+        if isinstance(raw, common.Unreadable):
+            delivery.update(unreadable=raw.reason, duplicate=False, answered=400,
+                            read={"skipped": "the delivery could not be read"})
+            self.deliveries.add(delivery)
+            return 400, None
+        event_id = delivery["eventId"]
         with self._lock:
-            delivery["duplicate"] = delivery["eventId"] in self._seen
-            self._seen.add(delivery["eventId"])
-            token = self._tokens.get(delivery["tenant"]) if isinstance(delivery["tenant"], str) else None
+            delivery["duplicate"] = event_id is not None and event_id in self._seen
+            if event_id is not None:
+                self._seen.add(event_id)
+            token = self._tokens.get(delivery["tenant"])
         delivery["read"] = self._read(delivery, token)
         delivery["answered"] = self.rules.answer(delivery)
         self.deliveries.add(delivery)
@@ -64,7 +78,7 @@ class EventSink(common.Program):
 
     def _read(self, delivery, token):
         entity, entity_id = delivery["entity"], delivery["entityId"]
-        if not isinstance(entity, str) or entity not in READ or not isinstance(entity_id, str):
+        if entity not in READ or entity_id is None:
             return {"skipped": "the event names no entity that can be read"}
         if token is None:
             return {"skipped": "no token for the event's tenant"}

@@ -22,6 +22,18 @@ RULE_KEYS = {"match", "status", "times"}
 MAX_BODY = 1 << 20
 
 
+class Unreadable(bytes):
+    """Stands for a request body that could not be read; `reason` says why."""
+
+    reason = ""
+
+    @classmethod
+    def because(cls, reason):
+        unreadable = cls()
+        unreadable.reason = reason
+        return unreadable
+
+
 class ControlError(Exception):
     """A control request the program cannot carry out as written."""
 
@@ -133,9 +145,20 @@ class Handler(BaseHTTPRequestHandler):
     def log_message(self, format, *args):  # the record is the log
         pass
 
+    def _body(self):
+        """The request body. One that cannot be read leaves bytes on the connection, so it closes."""
+        declared = self.headers.get("Content-Length") or "0"
+        if not declared.isdecimal():
+            reason = "Content-Length is not a number"
+        elif int(declared) > MAX_BODY:
+            reason = f"the body is longer than {MAX_BODY} bytes"
+        else:
+            return self.rfile.read(int(declared))
+        self.close_connection = True
+        return Unreadable.because(reason)
+
     def _handle(self):
-        length = min(int(self.headers.get("Content-Length") or 0), MAX_BODY)
-        raw = self.rfile.read(length) if length else b""
+        raw = self._body()
         url = urlsplit(self.path)
         query = {k: v[-1] for k, v in parse_qs(url.query).items()}
         try:
@@ -150,8 +173,11 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(len(data)))
         if data:
             self.send_header("Content-Type", "application/json")
-        self.end_headers()
-        self.wfile.write(data)
+        try:
+            self.end_headers()
+            self.wfile.write(data)
+        except OSError:  # the caller went away; what it sent is already recorded
+            self.close_connection = True
 
     do_GET = do_POST = do_PUT = do_DELETE = _handle
 
@@ -188,6 +214,8 @@ class Program:
 
 def body_of(raw):
     """The JSON object of a control request."""
+    if isinstance(raw, Unreadable):
+        raise ControlError(raw.reason)
     try:
         body = json.loads(raw or b"{}")
     except ValueError as error:

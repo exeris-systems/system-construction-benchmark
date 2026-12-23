@@ -1,4 +1,5 @@
 """Tests of the simulator, the event sink and their control scenarios."""
+import socket
 import sys
 import unittest
 from pathlib import Path
@@ -101,6 +102,22 @@ class Parts(unittest.TestCase):
         answer = common.request("GET", "http://127.0.0.1:1/")
         self.assertIsNone(answer["status"])
         self.assertIn("error", answer)
+
+    def test_a_body_that_cannot_be_read_is_recorded_and_refused(self):
+        stage = control_scenarios.Stage()
+        self.addCleanup(stage.stop)
+        for program, path in ((stage.simulator, "/charge-service/charges/start"), (stage.sink, "/events")):
+            for length in ("many", str(common.MAX_BODY + 1)):
+                with socket.create_connection(("127.0.0.1", program.service_port), timeout=5) as wire:
+                    wire.sendall(f"POST {path} HTTP/1.1\r\nHost: x\r\nContent-Length: {length}\r\n\r\n{{}}".encode())
+                    self.assertTrue(wire.recv(64).startswith(b"HTTP/1.1 400"), (path, length))
+        calls = stage.control(stage.simulator, "GET", "/calls")["body"]["calls"]
+        deliveries = stage.control(stage.sink, "GET", "/deliveries")["body"]["deliveries"]
+        for recorded in (calls, deliveries):
+            self.assertEqual([(r["answered"], r["unreadable"]) for r in recorded],
+                             [(400, "Content-Length is not a number"),
+                              (400, f"the body is longer than {common.MAX_BODY} bytes")])
+        self.assertEqual(stage.control(stage.sink, "PUT", "/tokens", {"tokens": {"a": 1}})["status"], 400)
 
     def test_a_control_request_that_is_not_json_is_refused(self):
         with self.assertRaises(common.ControlError):
