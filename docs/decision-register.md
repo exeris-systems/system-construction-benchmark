@@ -863,3 +863,13 @@ A page, `domain-profile.md` or `anti-requirements.md`, is rendered without its f
 `contract/anti-requirements.md` is also an input of the Track S judges, whose prompts carry its items word for word. Four items lost a decision number or a sentence about the harness, so both judges are calibrated again with mode `judge-control` before either judges another subject. A judgement already recorded keeps the hash of the file it read in its `run.json`.
 
 Impact: the seven copied files of `contract/`; `harness/render_agent_brief.py`; `contract/agent-brief/`; D-99; Track S judge calibration.
+
+### D-101 — The simulator and the event sink are passive programs that the oracle scripts
+
+The simulator has no model of a drone. It sends a telemetry frame or an external event when the oracle tells it to, in the order given, answers a drone command or a charge-service request as the oracle's rules say, and records every call with the time it arrived. A model that flew missions by itself was rejected: its flight and its clock would become part of the instrument, calibrated apart, and a gate could no longer fix the order, the duplicates and the gaps it needs.
+
+The simulator and the event sink are two programs, apart from the oracle and from each other. Each serves the port the system is given and a control port the system is never told of, through which the oracle scripts it and reads its record. Neither holds a signing key: the oracle gives the simulator the token of each send and gives the sink one token per tenant to read with. On a delivery the sink reads the event's entity through the API before it answers, and records the read beside the event (D-18).
+
+Both are written with Python's standard library alone, so their identity is the hash of their sources, which each reports with its version for `env.lock` (D-17). Their control scenarios run against a stand-in that has no behaviour of its own, which is what makes the result independent of the arm.
+
+Impact: `harness/actors/`; the oracle's scenarios; `env.lock`.
